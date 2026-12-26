@@ -89,19 +89,27 @@ export interface PolicyParameters {
 
 export type SimulatorTab = 'LANDING' | 'COCKPIT' | 'PORTFOLIO' | 'SCENARIO_LAB' | 'CAUSAL_GRAPH' | 'TIME_TRAVEL' | 'GAME_THEORY' | 'DISPATCH_STREAM' | 'GOVERNANCE';
 
-// Advanced Innovation Types: Causal DAG, Replay, Game Theory, Dispatch
+// Advanced engine types. These mirror the JSON produced by the Python
+// package (src/decision_intelligence) field for field. Nothing here is
+// filled in by the browser.
+
 export interface CausalNode {
-  id: string;
-  label: string;
+  node_id: string;
+  name: string;
   category: string;
-  value_type: string;
+  description: string;
+  min_value: number;
+  max_value: number;
+  baseline_default: number;
+  is_intervention_target: boolean;
 }
 
 export interface CausalEdge {
   source: string;
   target: string;
-  weight: number;
-  description: string;
+  direct_weight: number;
+  mechanism: string;
+  latency_days: number;
 }
 
 export interface CausalGraphData {
@@ -110,81 +118,217 @@ export interface CausalGraphData {
   topological_order: string[];
 }
 
-export interface CustomerCausalState {
+export type CausalState = Record<string, number>;
+
+export interface RootCauseAttribution {
+  node_id: string;
+  node_name: string;
+  observed_value: number;
+  healthy_baseline: number;
+  causal_points: number;
+  percentage_of_risk: number;
+  explanation: string;
+}
+
+export interface InterventionEvaluation {
+  playbook_name: string;
+  action: string;
+  description: string;
+  interventions: CausalState;
+  baseline_score: number;
+  simulated_score: number;
+  score_reduction: number;
+  relative_reduction_pct: number;
+  direct_effect: number;
+  indirect_effect: number;
+  mediators: string[];
+  mechanism_summary: string;
+}
+
+export interface CustomerCausalAnalysis {
   customer_id: string;
-  customer_name: string;
-  actual_risk_score: number;
-  nodes: Record<string, number>;
-  root_causes: Array<{
-    node: string;
-    label: string;
-    direct_effect: number;
-    total_effect: number;
-    contribution_pct: number;
-  }>;
+  as_of: string;
+  baseline_state: CausalState;
+  root_cause_attributions: RootCauseAttribution[];
+  intervention_evaluations: InterventionEvaluation[];
+  causal_graph: CausalGraphData;
+}
+
+export interface CounterfactualResult {
+  observed: CausalState;
+  counterfactual: CausalState;
+  deltas: CausalState;
+  abduced_noise: CausalState;
+  score_reduction: number;
+  relative_reduction_pct: number;
 }
 
 export interface ReplayCheckpoint {
   checkpoint_date: string;
-  customer_id: string;
-  risk_score: number;
-  risk_band: string;
   active_users: number;
+  seats_purchased: number;
+  active_user_decline_pct: number;
   seat_utilization: number;
-  critical_tickets: number;
+  open_tickets_count: number;
+  critical_tickets_count: number;
   days_to_renewal: number;
-  events_count: number;
+  risk_score: number;
+  risk_level: 'Low' | 'Medium' | 'High';
+  active_factors: string[];
+  is_counterfactual: boolean;
+}
+
+export interface ReplayEvent {
+  event_id: string;
+  event_date: string;
+  event_type: string;
+  title: string;
+  detail: string;
+  source_system: string;
+  is_counterfactual: boolean;
+}
+
+export interface CustomerReplay {
+  customer_id: string;
+  checkpoints: ReplayCheckpoint[];
+  events: ReplayEvent[];
+}
+
+export type ReplayInterventionType =
+  | 'resolve_critical_tickets'
+  | 'seat_enablement_sprint'
+  | 'contract_extension'
+  | 'comprehensive_playbook';
+
+export interface TrajectoryPoint {
+  checkpoint_date: string;
+  factual_score: number;
+  factual_level: string;
+  factual_active_users: number;
+  factual_critical_tickets: number;
+  counterfactual_score: number;
+  counterfactual_level: string;
+  counterfactual_active_users: number;
+  counterfactual_critical_tickets: number;
+  score_delta: number;
 }
 
 export interface CounterfactualBranch {
-  branch_id: string;
   customer_id: string;
   branch_date: string;
-  intervention_type: string;
-  factual_trajectory: Array<{ date: string; risk_score: number; risk_band: string }>;
-  counterfactual_trajectory: Array<{ date: string; risk_score: number; risk_band: string }>;
-  risk_delta: number;
-  churn_avoided: boolean;
+  intervention_type: ReplayInterventionType;
+  intervention_params: Record<string, number>;
+  trajectory_comparison: TrajectoryPoint[];
+  latest_factual: ReplayCheckpoint;
+  latest_counterfactual: ReplayCheckpoint;
+  impact_summary: {
+    score_reduction: number;
+    initial_score: number;
+    counterfactual_score: number;
+    high_risk_checkpoints_avoided: number;
+    protected_acv: number;
+    contract_acv: number;
+  };
+  event_stream: ReplayEvent[];
 }
 
 export interface CompetitorProfile {
-  id: string;
+  competitor_id: string;
   name: string;
-  tier: string;
-  pricing_discount_pct: number;
-  migration_subsidy_acv_pct: number;
-  target_segments: string[];
+  archetype: string;
+  aggressiveness: number;
+  migration_subsidy_pct: number;
+  target_acv_tier: string;
+  poaching_effectiveness: number;
 }
 
 export interface VulnerabilityAssessment {
   customer_id: string;
   customer_name: string;
-  segment: string;
-  annual_contract_value: number;
+  acv: number;
+  segment?: string;
+  health_score?: number;
+  days_to_renewal: number;
+  open_critical_tickets: number;
+  seat_utilization?: number;
   cvi_score: number;
-  vulnerability_tier: 'CRITICAL' | 'HIGH' | 'MODERATE' | 'LOW';
-  top_competitor_threat: string;
-  retention_recommendation: string;
+  vulnerability_tier: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+  primary_threat_competitor: string;
+  poaching_probability: number;
+  recommended_defense: string;
+}
+
+export interface StrategyPayoff {
+  vendor_strategy: string;
+  competitor_counter_move: string;
+  projected_nrr_pct: number;
+  projected_gross_churn_pct: number;
+  retained_acv: number;
+  lost_acv_to_competitors: number;
+  vendor_payoff_score: number;
+  competitor_payoff_score: number;
 }
 
 export interface GameTheoreticEquilibrium {
   as_of_date: string;
-  total_acv_at_risk_naive: number;
-  total_acv_at_risk_game_theoretic: number;
-  unmodeled_competitor_churn_gap: number;
-  vendor_equilibrium_strategy: string;
-  competitor_counter_move: string;
-  payoff_matrix: Record<string, Record<string, number>>;
-  vulnerable_accounts: VulnerabilityAssessment[];
+  assessed_accounts_count: number;
+  total_pipeline_acv: number;
+  cvi_distribution: Record<string, number>;
+  payoff_matrix: StrategyPayoff[];
+  nash_equilibrium: {
+    equilibrium_type: string;
+    optimal_vendor_strategy: string;
+    expected_competitor_counter_move: string;
+    projected_nrr_pct: number;
+    projected_gross_churn_pct: number;
+    expected_lost_acv: number;
+    strategic_rationale: string;
+  };
+  naive_vs_game_theoretic_comparison: {
+    naive_static_nrr_pct: number;
+    naive_assumed_churn_pct: number;
+    price_increase_retaliation_churn_pct: number;
+    game_theoretic_equilibrium_nrr_pct: number;
+    game_theoretic_equilibrium_churn_pct: number;
+    unmodeled_competitor_churn_gap_pct: number;
+    blindspot_revenue_at_risk: number;
+    critical_insight: string;
+  };
+  high_risk_poaching_targets: VulnerabilityAssessment[];
+}
+
+export interface DispatchChannel {
+  channel: string;
+  description: string;
+  required_fields: string[];
+  optional_fields: string[];
 }
 
 export interface DispatchActionRecord {
   dispatch_id: string;
   customer_id: string;
+  action_id: string | null;
   channel: string;
-  action_text: string;
+  destination: string;
   status: string;
-  recipient_target: string;
-  created_at: string;
+  response_code: number | null;
+  error_message: string | null;
   payload: Record<string, any>;
+  dispatched_at: string;
+}
+
+export interface IngestionResult {
+  success: boolean;
+  event_type: string;
+  event_id: string;
+  customer_id: string;
+  message: string;
+  previous_risk_score: number;
+  new_risk_score: number;
+  previous_risk_level: string;
+  new_risk_level: string;
+  score_delta: number;
+  top_causal_drivers: Array<{ driver: string; value: number }>;
+  alert_triggered: boolean;
+  details: Record<string, unknown>;
 }

@@ -13,8 +13,8 @@ data/*.sqlite
 data/raw/*.csv
 data/processed/*.csv
 
-# Streamlit
-.streamlit/secrets.toml
+# Pyodide runtime, copied from node_modules at build time
+frontend/public/pyodide/
 
 # OS and editors
 .DS_Store

@@ -1,71 +1,107 @@
-import React, { useState, useEffect } from 'react';
-import { Customer, ReplayCheckpoint, CounterfactualBranch } from '../types/simulator';
+import React, { useEffect, useState } from 'react';
+import { Clock, GitBranch, History, Play } from 'lucide-react';
+import type { Customer, CounterfactualBranch, ReplayInterventionType, ReplayCheckpoint } from '../types/simulator';
 import { fetchCustomerReplay, runReplayBranch } from '../services/api';
-import { Clock, GitBranch, Play, CheckCircle2, AlertTriangle, ArrowRight, RotateCcw } from 'lucide-react';
+import { useEngineQuery } from '../hooks/useEngine';
+import { EngineNotice } from './engine/EngineNotice';
+import { usd } from '../lib/format';
 
 interface TimeTravelReplayProps {
   customers: Customer[];
   selectedCustomerId?: string;
   onSelectCustomer: (id: string) => void;
+  onOpenProof?: () => void;
 }
 
-export const TimeTravelReplay: React.FC<TimeTravelReplayProps> = ({
-  customers,
-  selectedCustomerId = 'CUS-020',
-  onSelectCustomer,
-}) => {
-  const [activeCustomer, setActiveCustomer] = useState<string>(selectedCustomerId);
-  const [checkpoints, setCheckpoints] = useState<ReplayCheckpoint[]>([]);
-  const [selectedCheckpointIndex, setSelectedCheckpointIndex] = useState<number>(0);
-  const [branchResult, setBranchResult] = useState<CounterfactualBranch | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+const INTERVENTIONS: Array<{ id: ReplayInterventionType; label: string; detail: string; params?: Record<string, number> }> = [
+  { id: 'resolve_critical_tickets', label: 'Resolve critical tickets', detail: 'Every critical ticket open at the branch date is closed.' },
+  { id: 'seat_enablement_sprint', label: 'Seat enablement sprint', detail: 'Active users rise 30% from the branch date (capped at seats bought).', params: { lift_pct: 30 } },
+  { id: 'contract_extension', label: 'Early renewal, +90 days', detail: 'Renewal date moves 90 days later.', params: { extension_days: 90 } },
+  { id: 'comprehensive_playbook', label: 'All three together', detail: 'Tickets resolved, 40% user lift and a 90-day extension.', params: { lift_pct: 40, extension_days: 90 } },
+];
+
+const levelColor = (l: string) => (l === 'High' ? 'text-rose-700 bg-rose-50 border-rose-200' : l === 'Medium' ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200');
+
+function TrajectoryChart({ branch }: { branch: CounterfactualBranch }) {
+  const pts = branch.trajectory_comparison;
+  const W = 640, H = 220, P = 32;
+  const x = (i: number) => P + (i * (W - 2 * P)) / Math.max(1, pts.length - 1);
+  const y = (v: number) => H - P - (v / 100) * (H - 2 * P);
+  const line = (key: 'factual_score' | 'counterfactual_score') => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p[key])}`).join(' ');
+  const bi = pts.findIndex((p) => p.checkpoint_date >= branch.branch_date);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Risk score over time, actual versus counterfactual">
+      {[0, 30, 60, 100].map((v) => (
+        <g key={v}>
+          <line x1={P} x2={W - P} y1={y(v)} y2={y(v)} stroke="#e7e5e4" strokeDasharray={v === 60 || v === 30 ? '4 4' : undefined} />
+          <text x={4} y={y(v) + 4} fontSize="10" fill="#78716c">{v}</text>
+        </g>
+      ))}
+      {bi >= 0 && <line x1={x(bi)} x2={x(bi)} y1={P / 2} y2={H - P} stroke="#d97706" strokeDasharray="3 3" />}
+      <path d={line('factual_score')} fill="none" stroke="#e11d48" strokeWidth={2.5} />
+      <path d={line('counterfactual_score')} fill="none" stroke="#059669" strokeWidth={2.5} strokeDasharray="6 4" />
+      {pts.map((p, i) => (
+        <g key={p.checkpoint_date}>
+          <circle cx={x(i)} cy={y(p.factual_score)} r={3.5} fill="#e11d48" />
+          <circle cx={x(i)} cy={y(p.counterfactual_score)} r={3.5} fill="#059669" />
+          <text x={x(i)} y={H - 10} fontSize="10" textAnchor="middle" fill="#57534e">{p.checkpoint_date.slice(5)}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export const TimeTravelReplay: React.FC<TimeTravelReplayProps> = ({ customers, selectedCustomerId = 'CUS-020', onSelectCustomer, onOpenProof }) => {
+  const [activeCustomer, setActiveCustomer] = useState(selectedCustomerId);
+  const replay = useEngineQuery(() => fetchCustomerReplay(activeCustomer), [activeCustomer]);
+  const [branchDate, setBranchDate] = useState<string>('');
+  const [intervention, setIntervention] = useState<ReplayInterventionType>('comprehensive_playbook');
+  const [branch, setBranch] = useState<CounterfactualBranch | null>(null);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+
+  const checkpoints: ReplayCheckpoint[] = replay.data?.checkpoints ?? [];
 
   useEffect(() => {
-    if (activeCustomer) {
-      fetchCustomerReplay(activeCustomer).then((res) => {
-        setCheckpoints(res);
-        setSelectedCheckpointIndex(res.length > 0 ? res.length - 1 : 0);
-        setBranchResult(null);
-      });
+    setBranch(null);
+    setRunError(null);
+    if (checkpoints.length > 1) setBranchDate(checkpoints[Math.max(0, checkpoints.length - 4)].checkpoint_date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay.data]);
+
+  const run = async () => {
+    setRunning(true);
+    setRunError(null);
+    try {
+      const chosen = INTERVENTIONS.find((i) => i.id === intervention)!;
+      setBranch(await runReplayBranch({ customer_id: activeCustomer, branch_date: branchDate, intervention_type: intervention, intervention_params: chosen.params }));
+    } catch (e) {
+      setRunError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRunning(false);
     }
-  }, [activeCustomer]);
-
-  const activeCheckpoint = checkpoints[selectedCheckpointIndex] || null;
-
-  const handleSimulateBranch = async () => {
-    if (!activeCheckpoint) return;
-    setLoading(true);
-    const branch = await runReplayBranch({
-      customer_id: activeCustomer,
-      branch_date: activeCheckpoint.checkpoint_date,
-      intervention_type: 'resolve_critical_tickets',
-      intervention_params: { target_active_users_boost: 15 },
-    });
-    setBranchResult(branch);
-    setLoading(false);
   };
+
+  const events = branch?.event_stream ?? replay.data?.events ?? [];
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
       <div className="p-6 bg-stone-900 text-stone-100 rounded-2xl shadow-lg border border-stone-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Clock className="w-5 h-5 text-amber-400" />
-            <span className="text-xs font-mono uppercase tracking-widest text-amber-400 font-semibold">
-              Deterministic Event Replay Engine
-            </span>
+            <span className="text-xs font-mono uppercase tracking-widest text-amber-400 font-semibold">Point-in-time replay</span>
           </div>
-          <h2 className="text-2xl font-bold font-['Outfit']">Point-in-Time State Reconstruction & Counterfactual Branching</h2>
+          <h2 className="text-2xl font-bold font-['Outfit'] !text-stone-50">What did we know each month, and what if we had acted?</h2>
           <p className="text-stone-400 text-sm mt-1 max-w-2xl">
-            Reconstruct exact customer state as of any historical timestamp with zero lookahead bias. Fork counterfactual timeline branches to prove what would have happened if an intervention occurred earlier.
+            Each checkpoint is rebuilt from SQL that only reads records dated on or before it, so a past score never uses
+            information from its future. Branching replays the same months with one intervention applied.
           </p>
         </div>
-
-        {/* Customer Selector */}
         <div className="bg-stone-800/80 p-2.5 rounded-xl border border-stone-700/80 flex items-center gap-3">
-          <label className="text-xs text-stone-400 font-medium">Account:</label>
+          <label htmlFor="replay-account" className="text-xs text-stone-400 font-medium">Account</label>
           <select
+            id="replay-account"
             value={activeCustomer}
             onChange={(e) => {
               setActiveCustomer(e.target.value);
@@ -74,196 +110,140 @@ export const TimeTravelReplay: React.FC<TimeTravelReplayProps> = ({
             className="bg-stone-900 border border-stone-700 text-stone-200 text-sm rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-amber-500 outline-none"
           >
             {customers.map((c) => (
-              <option key={c.customer_id} value={c.customer_id}>
-                {c.customer_id} - {c.customer_name}
-              </option>
+              <option key={c.customer_id} value={c.customer_id}>{c.customer_id} · {c.customer_name}</option>
             ))}
           </select>
         </div>
       </div>
 
-      {/* Interactive Timeline Scrubber */}
-      <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 border border-stone-200/80 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="font-bold text-stone-900 text-base flex items-center gap-2">
-            <Play className="w-4 h-4 text-amber-700 fill-amber-700" />
-            Historical Replay Checkpoints
-          </h3>
-          <span className="text-xs font-mono text-stone-500 bg-stone-100 px-3 py-1 rounded-full border border-stone-200">
-            {checkpoints.length} Checkpoints Available
-          </span>
-        </div>
+      <EngineNotice error={replay.error} loading={replay.loading} onOpenProof={onOpenProof} />
 
-        {/* Timeline dots / bar */}
-        <div className="relative pt-4 pb-2">
-          <div className="absolute top-1/2 left-0 right-0 h-1 bg-stone-200 -translate-y-1/2 rounded-full" />
-          <div className="relative flex justify-between">
-            {checkpoints.map((cp, idx) => {
-              const isSelected = idx === selectedCheckpointIndex;
-              return (
-                <button
-                  key={idx}
-                  onClick={() => setSelectedCheckpointIndex(idx)}
-                  className={`flex flex-col items-center group focus:outline-none transition-all`}
-                >
-                  <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center font-mono text-[10px] font-bold border-2 transition-all ${
-                      isSelected
-                        ? 'bg-amber-600 border-amber-500 text-white shadow-md scale-125'
-                        : cp.risk_band === 'HIGH'
-                        ? 'bg-rose-100 border-rose-400 text-rose-800'
-                        : 'bg-stone-100 border-stone-300 text-stone-600 group-hover:border-amber-400'
-                    }`}
-                  >
-                    {idx + 1}
+      {replay.data && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <section className="bg-white/90 rounded-2xl p-6 border border-stone-200/80 shadow-sm">
+              <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2 mb-4">
+                <History className="w-5 h-5 text-amber-700" /> Monthly checkpoints, as they looked at the time
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-left text-stone-500">
+                    <tr>
+                      <th className="py-2 pr-3 font-medium">As of</th>
+                      <th className="py-2 pr-3 font-medium text-right">Risk</th>
+                      <th className="py-2 pr-3 font-medium text-right">Active users</th>
+                      <th className="py-2 pr-3 font-medium text-right">Critical tickets</th>
+                      <th className="py-2 pr-3 font-medium text-right">Days to renewal</th>
+                      <th className="py-2 font-medium">Drivers firing</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {checkpoints.map((c) => (
+                      <tr key={c.checkpoint_date} className="border-t border-stone-100 align-top">
+                        <td className="py-2 pr-3 font-mono whitespace-nowrap">{c.checkpoint_date}</td>
+                        <td className="py-2 pr-3 text-right">
+                          <span className={`font-mono font-bold px-1.5 py-0.5 rounded border ${levelColor(c.risk_level)}`}>{c.risk_score}</span>
+                        </td>
+                        <td className="py-2 pr-3 text-right font-mono">{c.active_users}/{c.seats_purchased}</td>
+                        <td className="py-2 pr-3 text-right font-mono">{c.critical_tickets_count}</td>
+                        <td className="py-2 pr-3 text-right font-mono">{c.days_to_renewal}</td>
+                        <td className="py-2 text-stone-600">{c.active_factors.join(', ') || '–'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {branch && (
+              <section className="bg-white/90 rounded-2xl p-6 border border-stone-200/80 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-lg font-bold text-stone-900">Actual vs. branched timeline</h3>
+                  <div className="flex gap-4 text-xs">
+                    <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 bg-rose-600" /> Actual</span>
+                    <span className="flex items-center gap-1.5"><span className="w-4 h-0.5 border-t-2 border-dashed border-emerald-600" /> With intervention</span>
                   </div>
-                  <span className={`text-[11px] font-mono mt-2 font-medium ${isSelected ? 'text-amber-900 font-bold' : 'text-stone-500'}`}>
-                    {cp.checkpoint_date}
-                  </span>
-                  <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded mt-0.5 ${
-                    cp.risk_band === 'HIGH' ? 'text-rose-700 bg-rose-50' : 'text-stone-600 bg-stone-100'
-                  }`}>
-                    {cp.risk_score.toFixed(0)} pts
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Checkpoint Details & Branching Action */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Col: Reconstructed Historical Snapshot */}
-        <div className="lg:col-span-1 bg-white/90 backdrop-blur-md rounded-2xl p-6 border border-stone-200/80 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <div>
-              <span className="text-[10px] font-mono uppercase text-stone-400 tracking-wider">Point-in-Time State</span>
-              <h4 className="text-base font-bold text-stone-900 font-mono">{activeCheckpoint?.checkpoint_date}</h4>
-            </div>
-            <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-full ${
-              activeCheckpoint?.risk_band === 'HIGH'
-                ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-            }`}>
-              {activeCheckpoint?.risk_band} RISK
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex justify-between items-center text-xs py-1.5 border-b border-stone-100">
-              <span className="text-stone-600">Calculated Risk Score</span>
-              <span className="font-mono font-bold text-stone-900 text-sm">{activeCheckpoint?.risk_score.toFixed(1)} / 100</span>
-            </div>
-            <div className="flex justify-between items-center text-xs py-1.5 border-b border-stone-100">
-              <span className="text-stone-600">Active Users</span>
-              <span className="font-mono font-semibold text-stone-900">{activeCheckpoint?.active_users}</span>
-            </div>
-            <div className="flex justify-between items-center text-xs py-1.5 border-b border-stone-100">
-              <span className="text-stone-600">Seat Utilization</span>
-              <span className="font-mono font-semibold text-stone-900">
-                {activeCheckpoint ? (activeCheckpoint.seat_utilization * 100).toFixed(1) : 0}%
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-xs py-1.5 border-b border-stone-100">
-              <span className="text-stone-600">Critical Open Tickets</span>
-              <span className={`font-mono font-bold ${
-                (activeCheckpoint?.critical_tickets || 0) > 0 ? 'text-rose-600' : 'text-stone-900'
-              }`}>
-                {activeCheckpoint?.critical_tickets}
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-xs py-1.5">
-              <span className="text-stone-600">Days to Contract Renewal</span>
-              <span className="font-mono font-semibold text-stone-900">{activeCheckpoint?.days_to_renewal} days</span>
-            </div>
-          </div>
-
-          <button
-            onClick={handleSimulateBranch}
-            disabled={loading || !activeCheckpoint}
-            className="w-full mt-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
-          >
-            <GitBranch className="w-4 h-4" />
-            Branch Counterfactual from This Date
-          </button>
-        </div>
-
-        {/* Right 2 Cols: Factual Trajectory vs Counterfactual Branch */}
-        <div className="lg:col-span-2 bg-white/90 backdrop-blur-md rounded-2xl p-6 border border-stone-200/80 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-            <h4 className="font-bold text-stone-900 text-base flex items-center gap-2">
-              <GitBranch className="w-5 h-5 text-amber-700" />
-              Counterfactual Branch Divergence Comparison
-            </h4>
-            {branchResult && (
-              <span className="text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                Churn Avoidance Confirmed
-              </span>
+                </div>
+                <TrajectoryChart branch={branch} />
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                  <Stat label="Risk at last checkpoint" value={`${branch.impact_summary.initial_score} → ${branch.impact_summary.counterfactual_score}`} />
+                  <Stat label="Points removed" value={String(branch.impact_summary.score_reduction)} />
+                  <Stat label="High-risk months avoided" value={String(branch.impact_summary.high_risk_checkpoints_avoided)} />
+                  <Stat label="ACV moved out of High" value={usd(branch.impact_summary.protected_acv)} hint={`Contract ACV ${usd(branch.impact_summary.contract_acv)}`} />
+                </div>
+              </section>
             )}
           </div>
 
-          {!branchResult ? (
-            <div className="p-12 text-center text-stone-500 border border-dashed border-stone-300 rounded-xl space-y-2">
-              <RotateCcw className="w-8 h-8 text-stone-400 mx-auto" />
-              <p className="text-sm font-medium text-stone-700">Select a checkpoint date and click "Branch Counterfactual"</p>
-              <p className="text-xs text-stone-400">
-                The simulator will replay subsequent event telemetry under the counterfactual intervention condition.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Factual Trajectory */}
-                <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-rose-800 uppercase font-mono">
-                    <AlertTriangle className="w-4 h-4 text-rose-600" />
-                    Factual Observed Trajectory (No Action)
-                  </div>
-                  <div className="space-y-2">
-                    {branchResult.factual_trajectory.map((t, idx) => (
-                      <div key={idx} className="flex justify-between items-center text-xs p-2 bg-white/80 rounded-lg border border-rose-100 font-mono">
-                        <span className="text-stone-700 font-medium">{t.date}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-rose-700">{t.risk_score.toFixed(1)} pts</span>
-                          <span className="text-[10px] bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded">{t.risk_band}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Counterfactual Trajectory */}
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 uppercase font-mono">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    Counterfactual Branch ({branchResult.branch_date} Intervention)
-                  </div>
-                  <div className="space-y-2">
-                    {branchResult.counterfactual_trajectory.map((t, idx) => (
-                      <div key={idx} className="flex justify-between items-center text-xs p-2 bg-white/80 rounded-lg border border-emerald-100 font-mono">
-                        <span className="text-stone-700 font-medium">{t.date}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-emerald-700">{t.risk_score.toFixed(1)} pts</span>
-                          <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">{t.risk_band}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+          <aside className="space-y-6">
+            <div className="bg-stone-900 text-stone-100 rounded-2xl p-6 border border-stone-800 shadow-md">
+              <div className="flex items-center gap-2 mb-3">
+                <GitBranch className="w-5 h-5 text-amber-400" />
+                <h3 className="!text-stone-50 font-bold text-lg font-['Outfit']">Branch the timeline</h3>
               </div>
-
-              {/* Summary Delta Metric */}
-              <div className="p-4 bg-stone-900 text-stone-100 rounded-xl flex items-center justify-between font-mono text-xs">
-                <span>Branch Intervention Delta at Renewal:</span>
-                <span className="text-emerald-400 font-bold text-sm">
-                  {branchResult.risk_delta.toFixed(1)} pts Risk Reduction
-                </span>
+              <label htmlFor="branch-date" className="text-xs text-stone-400">Intervene from</label>
+              <select
+                id="branch-date"
+                value={branchDate}
+                onChange={(e) => setBranchDate(e.target.value)}
+                className="w-full mt-1 mb-4 bg-stone-800 border border-stone-700 text-stone-200 text-sm rounded-lg px-3 py-2"
+              >
+                {checkpoints.map((c) => (
+                  <option key={c.checkpoint_date} value={c.checkpoint_date}>{c.checkpoint_date}</option>
+                ))}
+              </select>
+              <div className="space-y-2" role="radiogroup" aria-label="Intervention">
+                {INTERVENTIONS.map((i) => (
+                  <button
+                    key={i.id}
+                    role="radio"
+                    aria-checked={intervention === i.id}
+                    onClick={() => setIntervention(i.id)}
+                    className={`w-full text-left p-3 rounded-xl border text-xs transition-colors ${intervention === i.id ? 'bg-amber-500/15 border-amber-500 text-amber-100' : 'bg-stone-800/70 border-stone-700 text-stone-300 hover:bg-stone-800'}`}
+                  >
+                    <div className="font-semibold text-sm">{i.label}</div>
+                    <div className="text-stone-400 mt-0.5">{i.detail}</div>
+                  </button>
+                ))}
               </div>
+              <button
+                onClick={run}
+                disabled={running || !branchDate}
+                className="w-full mt-4 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-stone-950 font-bold rounded-xl text-sm flex items-center justify-center gap-2"
+              >
+                <Play className="w-4 h-4" /> {running ? 'Replaying…' : 'Replay with intervention'}
+              </button>
+              {runError && <p className="mt-3 text-xs text-rose-300 font-mono">{runError}</p>}
             </div>
-          )}
+
+            <div className="bg-white/90 rounded-2xl p-5 border border-stone-200/80 shadow-sm">
+              <h3 className="text-sm font-bold text-stone-900 mb-3">Event log {branch ? '(with branch)' : ''}</h3>
+              <ol className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                {events.map((ev) => (
+                  <li key={ev.event_id} className={`text-xs p-2.5 rounded-lg border ${ev.is_counterfactual ? 'bg-emerald-50 border-emerald-200' : 'bg-stone-50 border-stone-200/70'}`}>
+                    <div className="flex justify-between gap-2 font-mono text-[10px] text-stone-500">
+                      <span>{ev.event_date.slice(0, 10)}</span>
+                      <span>{ev.is_counterfactual ? 'counterfactual' : ev.source_system}</span>
+                    </div>
+                    <div className="font-semibold text-stone-800 mt-0.5">{ev.title}</div>
+                    <div className="text-stone-500">{ev.detail}</div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </aside>
         </div>
-      </div>
+      )}
     </div>
   );
 };
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="p-3 rounded-xl bg-stone-50 border border-stone-200/80">
+      <div className="text-[10px] uppercase tracking-wider text-stone-500">{label}</div>
+      <div className="text-lg font-bold font-mono text-stone-900">{value}</div>
+      {hint && <div className="text-[10px] text-stone-500">{hint}</div>}
+    </div>
+  );
+}

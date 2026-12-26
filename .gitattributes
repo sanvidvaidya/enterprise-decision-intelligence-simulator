@@ -1,0 +1,5 @@
+# Keep source bytes identical on every OS so the engine bundle hashes match.
+*.py text eol=lf
+*.sql text eol=lf
+*.zip binary
+*.db binary

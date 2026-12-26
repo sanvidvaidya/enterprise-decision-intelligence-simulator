@@ -406,7 +406,7 @@ class GameTheoreticSimulator:
             pure_nash = payoff_lookup[(optimal_vs, expected_cm)]
             eq_type = "Minimax-Robust Equilibrium"
         else:
-            eq_type = "Strict Pure Nash Equilibrium"
+            eq_type = "Pure-Strategy Nash Equilibrium"
 
         return {
             "equilibrium_type": eq_type,
@@ -416,8 +416,13 @@ class GameTheoreticSimulator:
             "projected_gross_churn_pct": pure_nash.projected_gross_churn_pct,
             "expected_lost_acv": pure_nash.lost_acv_to_competitors,
             "strategic_rationale": (
-                f"When the vendor chooses '{pure_nash.vendor_strategy.value}', rational competitors respond with "
-                f"'{pure_nash.competitor_counter_move.value}'. Any unilateral deviation reduces expected portfolio EV."
+                f"When the vendor chooses '{pure_nash.vendor_strategy.value}', the competitor's best reply is "
+                f"'{pure_nash.competitor_counter_move.value}'. "
+                + (
+                    "Neither side can improve its own payoff by switching alone."
+                    if eq_type.startswith("Pure")
+                    else "No pure equilibrium exists, so this is the strategy with the best worst case."
+                )
             ),
         }
 
@@ -482,7 +487,7 @@ class GameTheoreticSimulator:
                 "Static planning assumes zero rival reaction to pricing moves. "
                 "If prices are hiked unilaterally, rival migration subsidies spike churn to "
                 f"{price_hike_undercut.projected_gross_churn_pct}%, creating a {unmodeled_churn_gap}% blindspot. "
-                f"The minimax Nash equilibrium identifies '{nash['optimal_vendor_strategy']}' as the dominant defense."
+                f"The minimax Nash equilibrium identifies '{nash['optimal_vendor_strategy']}' as the vendor's best response once rival reactions are priced in."
             ),
         }
 

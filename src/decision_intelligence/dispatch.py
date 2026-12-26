@@ -173,6 +173,7 @@ def dispatch_action(
     simulate: bool = True,
     custom_data: Optional[Dict[str, Any]] = None,
     database_path: str | Path = DEFAULT_DATABASE_PATH,
+    as_of: "date | None" = None,
 ) -> DispatchRecord:
     """Dispatch an intervention action to an external endpoint or queue."""
     channel = channel.lower()
@@ -211,7 +212,7 @@ def dispatch_action(
         owner = owner or customer.get("account_manager_name") or "Account Team"
 
         # Compute current risk assessment
-        assessment = assess_customer(customer_id, database_path=database_path)
+        assessment = assess_customer(customer_id, as_of, database_path=database_path)
 
         # Build channel-specific payload
         if channel == "slack":

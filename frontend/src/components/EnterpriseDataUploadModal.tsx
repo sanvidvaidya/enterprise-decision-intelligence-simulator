@@ -32,7 +32,6 @@ interface EnterpriseDataUploadModalProps {
   onImportData: (dataset: UploadedDataset, datasetName: string) => void;
   onResetToDemo: () => void;
   isUsingCustomData: boolean;
-  backendConnected?: boolean;
 }
 
 export const EnterpriseDataUploadModal: React.FC<EnterpriseDataUploadModalProps> = ({
@@ -41,7 +40,6 @@ export const EnterpriseDataUploadModal: React.FC<EnterpriseDataUploadModalProps>
   onImportData,
   onResetToDemo,
   isUsingCustomData,
-  backendConnected = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'FILE' | 'PASTE'>('FILE');
   const [rawText, setRawText] = useState<string>('');
