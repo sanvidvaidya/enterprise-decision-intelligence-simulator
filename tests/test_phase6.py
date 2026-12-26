@@ -432,14 +432,13 @@ def test_publishable_project_has_consistent_branding_and_no_long_dash_characters
     publishable = [
         project_root / "README.md",
         project_root / "pyproject.toml",
-        project_root / "streamlit_app.py",
+        project_root / "backend_api.py",
     ]
     for folder, pattern in [
         ("src", "*.py"),
         ("tests", "*.py"),
         ("docs", "*.md"),
         ("data", "*.sql"),
-        (".streamlit", "*.toml"),
         (".github", "*.yml"),
     ]:
         publishable.extend((project_root / folder).rglob(pattern))

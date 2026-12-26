@@ -44,7 +44,7 @@ Ingestion uses a transaction, so an unsuccessful load does not partially change 
 - Prefer pseudonymous stable identifiers over personal identifiers.
 - Treat the SQLite file, generated exports, screenshots, and backups according to the selected data classification.
 - Do not commit imported CSVs or the SQLite database to Git. The repository ignores generated local data by default.
-- Do not expose the local Streamlit development server directly to the public internet.
+- Do not expose the local `backend_api.py` server directly to the public internet. It has no sign-in.
 
 ## What worldwide shared access would require
 

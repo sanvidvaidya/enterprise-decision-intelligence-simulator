@@ -52,6 +52,7 @@ def _validate_customer_exists(conn, customer_id: str) -> None:
 def ingest_usage_event(
     payload: Dict[str, Any],
     database_path: str | Path = DEFAULT_DATABASE_PATH,
+    as_of: "date | None" = None,
 ) -> IngestionResult:
     """Ingest live product usage / telemetry event for a customer.
 
@@ -98,7 +99,7 @@ def ingest_usage_event(
 
         # Baseline assessment prior to update
         try:
-            prev_assessment = assess_customer(customer_id, database_path=database_path)
+            prev_assessment = assess_customer(customer_id, as_of, database_path=database_path)
             prev_score = prev_assessment["risk_score"]
             prev_level = prev_assessment["risk_level"]
         except Exception:
@@ -132,13 +133,13 @@ def ingest_usage_event(
         conn.commit()
 
         # Instant post-ingestion risk re-assessment
-        new_assessment = assess_customer(customer_id, database_path=database_path)
+        new_assessment = assess_customer(customer_id, as_of, database_path=database_path)
         new_score = new_assessment["risk_score"]
         new_level = new_assessment["risk_level"]
         score_delta = (new_score - prev_score) if prev_score is not None else 0
 
         # Causal state extraction
-        causal_state = extract_customer_causal_state(customer_id, database_path=database_path)
+        causal_state = extract_customer_causal_state(customer_id, as_of, database_path=database_path)
         drivers = [
             {"driver": k, "value": v}
             for k, v in causal_state.items()
@@ -173,6 +174,7 @@ def ingest_usage_event(
 def ingest_support_ticket(
     payload: Dict[str, Any],
     database_path: str | Path = DEFAULT_DATABASE_PATH,
+    as_of: "date | None" = None,
 ) -> IngestionResult:
     """Ingest support ticket creation or status modification.
 
@@ -209,7 +211,9 @@ def ingest_support_ticket(
         if not (1 <= csat <= 5):
             raise ValueError("csat_score must be between 1 and 5")
 
-    opened_at = payload.get("opened_at", datetime.now(timezone.utc).isoformat())
+    opened_at = payload.get("opened_at") or (
+        f"{as_of.isoformat()}T09:00:00" if as_of else datetime.now(timezone.utc).isoformat()
+    )
     resolved_at = payload.get("resolved_at")
     source_system = payload.get("source_system", "support_desk_webhook")
 
@@ -219,7 +223,7 @@ def ingest_support_ticket(
         _validate_customer_exists(conn, customer_id)
 
         try:
-            prev_assessment = assess_customer(customer_id, database_path=database_path)
+            prev_assessment = assess_customer(customer_id, as_of, database_path=database_path)
             prev_score = prev_assessment["risk_score"]
             prev_level = prev_assessment["risk_level"]
         except Exception:
@@ -253,12 +257,12 @@ def ingest_support_ticket(
         )
         conn.commit()
 
-        new_assessment = assess_customer(customer_id, database_path=database_path)
+        new_assessment = assess_customer(customer_id, as_of, database_path=database_path)
         new_score = new_assessment["risk_score"]
         new_level = new_assessment["risk_level"]
         score_delta = (new_score - prev_score) if prev_score is not None else 0
 
-        causal_state = extract_customer_causal_state(customer_id, database_path=database_path)
+        causal_state = extract_customer_causal_state(customer_id, as_of, database_path=database_path)
         drivers = [
             {"driver": k, "value": v}
             for k, v in causal_state.items()
@@ -293,6 +297,7 @@ def ingest_support_ticket(
 def ingest_contract_event(
     payload: Dict[str, Any],
     database_path: str | Path = DEFAULT_DATABASE_PATH,
+    as_of: "date | None" = None,
 ) -> IngestionResult:
     """Ingest contract updates, renewals, or ACV modifications."""
     customer_id = payload.get("customer_id")
@@ -303,7 +308,7 @@ def ingest_contract_event(
         _validate_customer_exists(conn, customer_id)
 
         try:
-            prev_assessment = assess_customer(customer_id, database_path=database_path)
+            prev_assessment = assess_customer(customer_id, as_of, database_path=database_path)
             prev_score = prev_assessment["risk_score"]
             prev_level = prev_assessment["risk_level"]
         except Exception:
@@ -321,12 +326,16 @@ def ingest_contract_event(
             else:
                 contract_id = f"contract-{uuid.uuid4().hex[:8]}"
 
-        acv = float(payload.get("annual_contract_value", 50000.0))
-        contract_status = payload.get("contract_status", "Active")
-        renewal_date = payload.get("renewal_date", "2026-12-31")
-        start_date = payload.get("contract_start_date", "2026-01-01")
-        end_date = payload.get("contract_end_date", renewal_date)
-        auto_renew = 1 if payload.get("auto_renew", False) else 0
+        # A partial update (say, only a new renewal date) keeps every other
+        # field of the existing contract instead of resetting it to a default.
+        existing = conn.execute("SELECT * FROM contracts WHERE contract_id = ?", (contract_id,)).fetchone()
+        current = dict(existing) if existing else {}
+        acv = float(payload.get("annual_contract_value", current.get("annual_contract_value", 50000.0)))
+        contract_status = payload.get("contract_status", current.get("contract_status", "Active"))
+        renewal_date = payload.get("renewal_date", current.get("renewal_date", "2026-12-31"))
+        start_date = payload.get("contract_start_date", current.get("contract_start_date", "2026-01-01"))
+        end_date = payload.get("contract_end_date", renewal_date if "renewal_date" in payload else current.get("contract_end_date", renewal_date))
+        auto_renew = 1 if payload.get("auto_renew", bool(current.get("auto_renew", 0))) else 0
 
         conn.execute(
             """INSERT INTO contracts (
@@ -353,12 +362,12 @@ def ingest_contract_event(
         )
         conn.commit()
 
-        new_assessment = assess_customer(customer_id, database_path=database_path)
+        new_assessment = assess_customer(customer_id, as_of, database_path=database_path)
         new_score = new_assessment["risk_score"]
         new_level = new_assessment["risk_level"]
         score_delta = (new_score - prev_score) if prev_score is not None else 0
 
-        causal_state = extract_customer_causal_state(customer_id, database_path=database_path)
+        causal_state = extract_customer_causal_state(customer_id, as_of, database_path=database_path)
         drivers = [{"driver": k, "value": v} for k, v in causal_state.items() if v > 0]
 
         return IngestionResult(

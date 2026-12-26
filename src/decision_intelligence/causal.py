@@ -445,7 +445,11 @@ class StructuralCausalModel:
             else:
                 parents = self.dag.get_parents(node_id)
                 if not parents and node_id in base_state:
-                    state[node_id] = self._clip(node_id, base_state[node_id])
+                    # Exogenous (root) facts are carried through exactly as
+                    # observed. Clipping them to the node's display range
+                    # would silently rewrite facts the user never touched
+                    # (for example a $4,806 contract became $5,000).
+                    state[node_id] = float(base_state[node_id])
                 else:
                     state[node_id] = self.evaluate_node(node_id, state, noise)
 

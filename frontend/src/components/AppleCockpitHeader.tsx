@@ -14,6 +14,7 @@ import {
   Radio,
 } from 'lucide-react';
 import { SimulatorTab } from '../types/simulator';
+import { useEngineState } from '../hooks/useEngine';
 
 export type { SimulatorTab } from '../types/simulator';
 
@@ -25,7 +26,7 @@ interface AppleCockpitHeaderProps {
   highRiskCount: number;
   onOpenUpload?: () => void;
   isUsingCustomData?: boolean;
-  backendConnected?: boolean;
+  onOpenProof?: () => void;
 }
 
 export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
@@ -36,8 +37,11 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
   highRiskCount,
   onOpenUpload,
   isUsingCustomData,
-  backendConnected = false,
+  onOpenProof,
 }) => {
+  const engineState = useEngineState();
+  const engineLabel = engineState.status === 'ready' ? 'Python ready' : engineState.status === 'error' ? 'Engine error' : 'Python loading';
+  const engineDot = engineState.status === 'ready' ? 'bg-emerald-500' : engineState.status === 'error' ? 'bg-rose-500' : 'bg-amber-500 animate-pulse';
   const tabs: Array<{ id: SimulatorTab; label: string; icon: React.ElementType }> = [
     { id: 'LANDING', label: 'Overview', icon: Sparkles },
     { id: 'COCKPIT', label: 'Cockpit', icon: LayoutDashboard },
@@ -100,7 +104,6 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
           </div>
 
           <div className="flex items-center gap-1 bg-[#ece3cf] px-2 py-0.5 rounded-full border border-[#d6c8ad]/60">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span className="font-bold text-[#2d251e]">{avgRiskScore}</span>
             <span className="text-[10px] text-[#8f8270] hidden sm:inline">risk</span>
           </div>
@@ -110,6 +113,17 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
               <AlertTriangle className="w-3 h-3 text-rose-600" />
               <span>{highRiskCount}</span>
             </div>
+          )}
+
+          {onOpenProof && (
+            <button
+              onClick={onOpenProof}
+              className="flex items-center gap-1 bg-[#ece3cf] hover:bg-[#e3d7bd] px-2 py-0.5 rounded-full border border-[#d6c8ad]/60 text-[#2d251e] cursor-pointer"
+              title="See which engine is running and verify it"
+            >
+              <span className={`w-2 h-2 rounded-full ${engineDot}`} />
+              <span className="text-[10px] font-bold hidden 2xl:inline">{engineLabel}</span>
+            </button>
           )}
 
           {onOpenUpload && (

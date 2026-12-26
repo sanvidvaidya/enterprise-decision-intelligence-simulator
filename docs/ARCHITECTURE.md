@@ -26,7 +26,7 @@ flowchart LR
     STORE --> ENGINE[Deterministic risk engine]
     POLICY[Versioned policy + approval] --> ENGINE
     ENGINE --> FACTORS[Score + factors + evidence IDs]
-    FACTORS --> UI[Streamlit command center]
+    FACTORS --> UI[React website + Pyodide engine]
     UI --> SCENARIOS[What-if scenario runs]
     UI --> ACTIONS[Actions and decision log]
     UI --> EXPORTS[CSV queue and HTML brief]
@@ -77,4 +77,4 @@ Public Demo can be hosted for portfolio access because it is synthetic, disposab
 
 ## Why these design choices matter
 
-SQLite supplies transactions, constraints, SQL, and portability without an infrastructure burden. A normalized operational model avoids update anomalies. Derived decision tables preserve reproducible snapshots without duplicating or rewriting source facts. Streamlit keeps the demonstration accessible while the service modules remain independently testable.
+SQLite supplies transactions, constraints, SQL, and portability without an infrastructure burden. A normalized operational model avoids update anomalies. Derived decision tables preserve reproducible snapshots without duplicating or rewriting source facts. The website runs the same Python modules in the browser through Pyodide, so the demonstration and the tested code are one and the same.

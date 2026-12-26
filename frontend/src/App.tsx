@@ -30,7 +30,8 @@ import { CausalExplorer } from './components/CausalExplorer';
 import { TimeTravelReplay } from './components/TimeTravelReplay';
 import { GameTheoryCockpit } from './components/GameTheoryCockpit';
 import { TelemetryDispatchConsole } from './components/TelemetryDispatchConsole';
-import { checkBackendHealth, uploadAccountsToBackend, BackendHealth } from './services/api';
+import { EngineProofPanel } from './components/engine/EngineProofPanel';
+import { engine } from './engine/client';
 import { Toaster, toast } from 'sonner';
 
 export const App: React.FC = () => {
@@ -98,21 +99,12 @@ export const App: React.FC = () => {
     return localStorage.getItem('enterprise_custom_dataset') !== null;
   });
 
-  const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
-  const backendConnected = backendHealth !== null;
-
-  // Live Backend Ping & Auto-Connect
+  // Start the in-browser Python engine early so it is warm by the time a
+  // visitor opens one of the advanced screens.
   useEffect(() => {
-    let mounted = true;
-    checkBackendHealth().then((health) => {
-      if (!mounted) return;
-      if (health && health.status === 'ok') {
-        setBackendHealth(health);
-        console.log('[Decision Simulator] Connected to Python SQLite backend on port 8002');
-      }
-    });
-    return () => { mounted = false; };
+    engine.start();
   }, []);
+  const [isProofOpen, setIsProofOpen] = useState<boolean>(false);
 
   // Modal states
   const [isUploadOpen, setIsUploadOpen] = useState<boolean>(false);
@@ -185,13 +177,6 @@ export const App: React.FC = () => {
     try {
       localStorage.setItem('enterprise_custom_dataset', JSON.stringify(dataset));
     } catch (_) {}
-    if (backendConnected) {
-      uploadAccountsToBackend(dataset.customers).then((res) => {
-        if (res && res.status === 'success') {
-          toast.success(`Synchronized ${res.imported_count} accounts with Python SQLite Risk Store!`);
-        }
-      });
-    }
     toast.success(`Loaded "${datasetName}" (${dataset.customers.length} accounts) into Enterprise Simulator!`);
   };
 
@@ -208,6 +193,13 @@ export const App: React.FC = () => {
     toast.info('Restored 30 benchmark demo accounts.');
   };
 
+  // The Python engine holds the built-in sample dataset. Uploaded data is
+  // scored by the TypeScript engine on the Cockpit / Portfolio screens only.
+  const engineCustomerId = RAW_CUSTOMERS.some((c) => c.customer_id === selectedCustomerIdForSpecialized)
+    ? selectedCustomerIdForSpecialized
+    : 'CUS-020';
+  const isEngineTab = ['CAUSAL_GRAPH', 'TIME_TRAVEL', 'GAME_THEORY', 'DISPATCH_STREAM'].includes(currentTab);
+
   return (
     <div className="min-h-screen bg-[#fbfbfd] text-[#2d251e] flex flex-col font-sans selection:bg-orange-600/20 selection:text-orange-950 antialiased">
       <Toaster position="bottom-right" theme="light" richColors />
@@ -221,11 +213,17 @@ export const App: React.FC = () => {
         highRiskCount={highRiskCount}
         onOpenUpload={() => setIsUploadOpen(true)}
         isUsingCustomData={isUsingCustomData}
-        backendConnected={backendConnected}
+        onOpenProof={() => setIsProofOpen(true)}
       />
 
       {/* Main Spatial Stage */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12">
+        {isUsingCustomData && isEngineTab && (
+          <div className="mb-4 p-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-950 text-xs">
+            You have uploaded your own accounts. This screen runs the Python engine on the built-in 30-account sample dataset;
+            your upload is scored on the Cockpit, Portfolio and Scenario Lab screens.
+          </div>
+        )}
         {currentTab === 'LANDING' && (
           <SimulatorLandingPage
             assessments={assessments}
@@ -268,23 +266,26 @@ export const App: React.FC = () => {
 
         {currentTab === 'CAUSAL_GRAPH' && (
           <CausalExplorer
-            customers={customers}
-            selectedCustomerId={selectedCustomerIdForSpecialized}
+            customers={RAW_CUSTOMERS}
+            selectedCustomerId={engineCustomerId}
+            onOpenProof={() => setIsProofOpen(true)}
             onSelectCustomer={handleSelectCustomerForSpecialized}
           />
         )}
 
         {currentTab === 'TIME_TRAVEL' && (
           <TimeTravelReplay
-            customers={customers}
-            selectedCustomerId={selectedCustomerIdForSpecialized}
+            customers={RAW_CUSTOMERS}
+            selectedCustomerId={engineCustomerId}
+            onOpenProof={() => setIsProofOpen(true)}
             onSelectCustomer={handleSelectCustomerForSpecialized}
           />
         )}
 
         {currentTab === 'GAME_THEORY' && (
           <GameTheoryCockpit
-            customers={customers}
+            customers={RAW_CUSTOMERS}
+            onOpenProof={() => setIsProofOpen(true)}
             onSelectCustomer={(id) => {
               handleSelectCustomerForSpecialized(id);
               setCurrentTab('CAUSAL_GRAPH');
@@ -294,8 +295,9 @@ export const App: React.FC = () => {
 
         {currentTab === 'DISPATCH_STREAM' && (
           <TelemetryDispatchConsole
-            customers={customers}
-            selectedCustomerId={selectedCustomerIdForSpecialized}
+            customers={RAW_CUSTOMERS}
+            selectedCustomerId={engineCustomerId}
+            onOpenProof={() => setIsProofOpen(true)}
             onSelectCustomer={handleSelectCustomerForSpecialized}
           />
         )}
@@ -309,6 +311,8 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      <EngineProofPanel open={isProofOpen} onClose={() => setIsProofOpen(false)} />
 
       {/* Apple Slide-over Customer 360 Sheet */}
       <AppleCustomerSheet
@@ -324,7 +328,6 @@ export const App: React.FC = () => {
         onImportData={handleImportData}
         onResetToDemo={handleResetToDemo}
         isUsingCustomData={isUsingCustomData}
-        backendConnected={backendConnected}
       />
     </div>
   );
