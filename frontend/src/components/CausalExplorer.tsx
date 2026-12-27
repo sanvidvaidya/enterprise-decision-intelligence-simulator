@@ -137,7 +137,7 @@ export const CausalExplorer: React.FC<CausalExplorerProps> = ({
                   );
                 })}
               </div>
-              <h4 className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Edges and their assumed direct weights</h4>
+              <h4 className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">Links and the weights I assumed</h4>
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {a.causal_graph.edges.map((e) => (
                   <div key={`${e.source}-${e.target}`} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs p-2 rounded-lg bg-stone-50/70 border border-stone-200/50">
@@ -149,7 +149,7 @@ export const CausalExplorer: React.FC<CausalExplorerProps> = ({
                     <div className="flex items-center gap-3">
                       <span className="text-stone-500 sm:max-w-xs sm:truncate" title={e.mechanism}>{e.mechanism}</span>
                       <span className={`font-mono font-bold px-2 py-0.5 rounded text-[11px] border ${e.direct_weight > 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
-                        {signed(e.direct_weight, e.direct_weight !== 0 && Math.abs(e.direct_weight) < 0.01 ? 4 : 2)}
+                        {e.form === 'threshold' ? `up to ${e.direct_weight} pts` : signed(e.direct_weight, e.direct_weight !== 0 && Math.abs(e.direct_weight) < 0.01 ? 4 : 2)}
                       </span>
                     </div>
                   </div>

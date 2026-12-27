@@ -16,6 +16,6 @@
 - HTML and CSV exports are intentionally portable; there is no scheduled distribution or approval workflow.
 - Recommendations support human judgment and are not legal, financial, or contractual advice.
 - Policy replay measures mechanical effects on the active portfolio; it does not establish that the proposed policy is fair, calibrated, or causally valid.
-- Maker-checker governance uses entered identities rather than authenticated users in this local demonstration.
+- Maker-checker governance in the Python app uses entered identities rather than authenticated users. The website uses signing keys kept in each browser, which prove two keys were used but not who holds them.
 - Timeline factor differences explain what changed in stored calculations, not why customer behavior changed causally.
 - Capacity planning uses a deterministic greedy heuristic and estimated effort/cost; it does not guarantee a globally optimal allocation or predicted risk reduction.

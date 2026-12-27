@@ -55,7 +55,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-full text-[#8f8270] hover:text-[#3b3229] hover:bg-[#e4dac4] transition-colors"
+            aria-label="Close" className="p-2 rounded-full text-[#8f8270] hover:text-[#3b3229] hover:bg-[#e4dac4] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -64,7 +64,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Account Details Tile */}
-          <div className="apple-card p-5 space-y-4">
+          <div className="apple-cockpit-card p-5 space-y-4">
             <div className="text-[11px] font-bold text-[#8f8270] tracking-wider uppercase font-mono">
               Account Overview
             </div>
@@ -89,7 +89,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                 <Users className="w-4 h-4 text-[#8f8270]" />
                 <div>
                   <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Employees</div>
-                  <div className="text-xs font-bold text-[#3b3229] font-mono">{customer.employee_count.toLocaleString()}</div>
+                  <div className="text-xs font-bold text-[#3b3229] font-mono">{customer.employee_count === null ? 'Not given' : customer.employee_count.toLocaleString()}</div>
                 </div>
               </div>
 
@@ -97,7 +97,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                 <Mail className="w-4 h-4 text-orange-600" />
                 <div>
                   <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Account Manager</div>
-                  <div className="text-xs font-bold text-[#3b3229]">{customer.account_manager_name || 'Assigned Lead'}</div>
+                  <div className="text-xs font-bold text-[#3b3229]">{customer.account_manager_name || 'Not given'}</div>
                 </div>
               </div>
             </div>
@@ -105,9 +105,9 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
 
           {/* Contract Details */}
           {contract && (
-            <div className="apple-card p-5 bg-gradient-to-br from-[#f8f3e8] to-amber-50/40 border-orange-200/60">
+            <div className="apple-cockpit-card p-5 bg-gradient-to-br from-[#f8f3e8] to-amber-50/40 border-orange-200/60">
               <div className="text-[11px] font-bold text-orange-600 tracking-wider uppercase font-mono mb-3">
-                Commercial Runway
+                Contract
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -117,7 +117,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Renewal Horizon</div>
+                  <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Renewal date</div>
                   <div className="text-base font-bold text-[#3b3229] font-mono mt-1">
                     {contract.renewal_date}
                   </div>
@@ -130,10 +130,10 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-[11px] font-bold text-[#8f8270] tracking-wider uppercase font-mono">
-                Risk Point Waterfall ({factors.length} Drivers)
+                Why this score ({factors.length} {factors.length === 1 ? 'reason' : 'reasons'})
               </div>
               <span className="text-xs font-mono font-bold text-rose-600">
-                +{risk_score} Total Points
+                +{risk_score} total points
               </span>
             </div>
 
@@ -141,7 +141,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
               {factors.length === 0 ? (
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-800 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Clean health posture: No penalty risk factors currently active.</span>
+                  <span>No risk rules are triggered for this account.</span>
                 </div>
               ) : (
                 factors.map((f, idx) => (
@@ -157,7 +157,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                     </div>
                     <p className="text-xs text-[#5e5346] leading-relaxed font-sans">{f.explanation}</p>
                     <div className="text-[10px] font-mono text-[#8f8270]">
-                      Audit Records: {f.evidence_record_ids.join(', ')}
+                      From records: {f.evidence_record_ids.join(', ')}
                     </div>
                   </div>
                 ))
@@ -168,7 +168,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
           {/* Recommended Playbooks */}
           <div className="space-y-3">
             <div className="text-[11px] font-bold text-[#8f8270] tracking-wider uppercase font-mono">
-              Actionable Playbooks
+              Suggested next steps
             </div>
             <div className="space-y-2">
               {recommended_actions.map((action, idx) => (
@@ -200,7 +200,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
             className="px-5 py-2.5 rounded-full bg-orange-600 text-white font-semibold text-xs flex items-center gap-2 hover:bg-orange-700 active:scale-[0.96] shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all cursor-pointer"
           >
             <Sliders className="w-4 h-4" />
-            <span>Simulate in Scenario Lab</span>
+            <span>Test a plan</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

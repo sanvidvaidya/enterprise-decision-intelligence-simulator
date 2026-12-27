@@ -40,6 +40,7 @@ class CausalEdge:
     direct_weight: float
     mechanism: str
     latency_days: int = 0
+    form: str = "linear"  # or "threshold"
 
 
 @dataclass(frozen=True)
@@ -174,91 +175,27 @@ class CausalDAG:
         for node in node_defs:
             self.nodes[node.node_id] = node
 
+        # "linear" weights are the coefficients evaluate_node() multiplies by, so
+        # what the website shows is what the model computes. "threshold" edges feed
+        # a points rule: their weight is the most points that rule can add.
         edge_defs = [
-            CausalEdge(
-                "critical_tickets",
-                "csat_score",
-                -0.85,
-                "Service outages and unresolved critical incidents erode user and executive satisfaction.",
-                latency_days=3,
-            ),
-            CausalEdge(
-                "critical_tickets",
-                "renewal_risk_score",
-                30.0,
-                "Unresolved critical tickets directly trigger operational risk penalties in governance policy.",
-                latency_days=0,
-            ),
-            CausalEdge(
-                "critical_tickets",
-                "active_user_decline",
-                0.25,
-                "Blocked workflows force operational teams to abandon product sessions.",
-                latency_days=7,
-            ),
-            CausalEdge(
-                "csat_score",
-                "seat_utilization",
-                0.12,
-                "Satisfied user communities broaden regular seat engagement across departments.",
-                latency_days=14,
-            ),
-            CausalEdge(
-                "feature_adoption",
-                "seat_utilization",
-                0.006,
-                "Deeper workflow embedding drives higher daily active seat utilization.",
-                latency_days=14,
-            ),
-            CausalEdge(
-                "feature_adoption",
-                "active_user_decline",
-                -0.003,
-                "Sticky feature adoption buffers against team-level user abandonment.",
-                latency_days=21,
-            ),
-            CausalEdge(
-                "executive_sponsor_engaged",
-                "csat_score",
-                0.40,
-                "Proactive executive governance stabilizes sentiment during operational friction.",
-                latency_days=7,
-            ),
-            CausalEdge(
-                "executive_sponsor_engaged",
-                "seat_utilization",
-                0.08,
-                "Executive mandate encourages cross-functional software deployment.",
-                latency_days=14,
-            ),
-            CausalEdge(
-                "seat_utilization",
-                "renewal_risk_score",
-                -25.0,
-                "Higher seat engagement eliminates low seat penetration risk penalties.",
-                latency_days=0,
-            ),
-            CausalEdge(
-                "active_user_decline",
-                "renewal_risk_score",
-                35.0,
-                "Contraction in monthly active users triggers severe usage decline risk penalties.",
-                latency_days=0,
-            ),
-            CausalEdge(
-                "days_to_renewal",
-                "renewal_risk_score",
-                -0.12,
-                "Proximity to renewal date compresses timeline for intervention and increases urgency.",
-                latency_days=0,
-            ),
-            CausalEdge(
-                "contract_acv",
-                "renewal_risk_score",
-                0.0001,
-                "Higher revenue exposure carries enterprise governance points.",
-                latency_days=0,
-            ),
+            CausalEdge("critical_tickets", "csat_score", -0.85, "Unresolved critical incidents lower satisfaction.", latency_days=3),
+            CausalEdge("critical_tickets", "active_user_decline", 0.20, "Blocked workflows push teams to stop logging in.", latency_days=7),
+            CausalEdge("csat_score", "seat_utilization", 0.025, "Satisfied teams keep more seats in use.", latency_days=14),
+            CausalEdge("csat_score", "active_user_decline", -0.08, "Satisfied users are less likely to drift away.", latency_days=14),
+            CausalEdge("feature_adoption", "seat_utilization", 0.0035, "Deeper use of the product keeps seats active.", latency_days=14),
+            CausalEdge("feature_adoption", "active_user_decline", -0.003, "Teams that use more features abandon the product less.", latency_days=21),
+            CausalEdge("executive_sponsor_engaged", "csat_score", 0.40, "An engaged sponsor steadies sentiment during problems.", latency_days=7),
+            CausalEdge("executive_sponsor_engaged", "seat_utilization", 0.15, "A sponsor's backing encourages other teams to log in.", latency_days=14),
+        ] + [
+            CausalEdge(source, "renewal_risk_score", max(float(DEFAULT_POLICY[k]) for k in keys), why, latency_days=0, form="threshold")
+            for source, keys, why in (
+                ("critical_tickets", ("critical_support_points",), "Adds points while any critical ticket is open."),
+                ("seat_utilization", ("seat_engagement_low_points", "seat_engagement_medium_points"), "Adds points when too few paid seats are in use."),
+                ("active_user_decline", ("usage_decline_high_points", "usage_decline_moderate_points"), "Adds points when monthly active users drop sharply."),
+                ("days_to_renewal", ("renewal_near_points", "renewal_mid_points", "renewal_far_points"), "Adds points as the renewal date gets close."),
+                ("contract_acv", ("high_acv_points", "medium_acv_points"), "Adds points for larger contracts, because more is at stake."),
+            )
         ]
         self.edges = edge_defs
         self._validate_acyclic()
@@ -338,6 +275,7 @@ class StructuralCausalModel:
     def __init__(self, dag: CausalDAG | None = None, policy: dict[str, float] | None = None) -> None:
         self.dag = dag or CausalDAG()
         self.policy = policy or DEFAULT_POLICY
+        self._weights = {(e.source, e.target): e.direct_weight for e in self.dag.edges if e.form == "linear"}
 
     def _clip(self, node_id: str, value: float) -> float:
         node = self.dag.nodes[node_id]
@@ -350,6 +288,7 @@ class StructuralCausalModel:
         noise: dict[str, float] | None = None,
     ) -> float:
         u = 0.0 if noise is None else noise.get(node_id, 0.0)
+        w = lambda source: self._weights[(source, node_id)]  # noqa: E731
 
         if node_id == "critical_tickets":
             return self._clip(node_id, state.get("critical_tickets", 0.0) + u)
@@ -357,7 +296,7 @@ class StructuralCausalModel:
         if node_id == "csat_score":
             crit = state.get("critical_tickets", 0.0)
             exec_touch = state.get("executive_sponsor_engaged", 0.8)
-            val = 4.5 - (0.85 * crit) + (0.40 * (exec_touch - 0.5)) + u
+            val = 4.5 + (w("critical_tickets") * crit) + (w("executive_sponsor_engaged") * (exec_touch - 0.5)) + u
             return self._clip(node_id, val)
 
         if node_id == "feature_adoption":
@@ -369,9 +308,9 @@ class StructuralCausalModel:
             exec_touch = state.get("executive_sponsor_engaged", 0.8)
             val = (
                 0.20
-                + (0.10 * (csat - 1.0) / 4.0)
-                + (0.35 * (fa / 100.0))
-                + (0.15 * exec_touch)
+                + (w("csat_score") * (csat - 1.0))
+                + (w("feature_adoption") * fa)
+                + (w("executive_sponsor_engaged") * exec_touch)
                 + u
             )
             return self._clip(node_id, val)
@@ -381,9 +320,9 @@ class StructuralCausalModel:
             csat = state.get("csat_score", 4.5)
             fa = state.get("feature_adoption", 70.0)
             val = (
-                (0.20 * crit)
-                - (0.08 * (csat - 3.0))
-                - (0.003 * (fa - 50.0))
+                (w("critical_tickets") * crit)
+                + (w("csat_score") * (csat - 3.0))
+                + (w("feature_adoption") * (fa - 50.0))
                 + u
             )
             return self._clip(node_id, val)

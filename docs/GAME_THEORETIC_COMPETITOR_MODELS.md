@@ -4,7 +4,7 @@ Traditional SaaS pricing, renewal, and retention models assume passive markets: 
 
 In reality, enterprise SaaS markets behave as dynamic oligopolies. Competitors actively track renewal cycles, identify disaffected accounts, and deploy migration buyout credits to poach vulnerable clients.
 
-The **Game-Theoretic Competitor Counter-Moves & Dynamic Market Equilibrium Engine** (`src/decision_intelligence/gametheory.py`) replaces static assumptions with Stackelberg/Nash strategic interaction matrices and deterministic account-level vulnerability scoring.
+The **Game-Theoretic Competitor Counter-Moves & Dynamic Market Equilibrium Engine** (`src/decision_intelligence/gametheory.py`) plays out a small game between one vendor strategy and one rival reply, and scores how exposed each account is.
 
 ---
 
@@ -27,25 +27,15 @@ The CVI scores account poaching vulnerability from 0 to 100 based on four determ
 
 ## 2. Strategic Payoff Matrix (4x4)
 
-The engine models strategic interactions across 4 Vendor Strategies and 4 Competitor Counter-Moves:
-
-| Vendor Strategy | Competitor Counter-Move | Projected NRR | Gross Churn | Lost ACV |
-| :--- | :--- | :--- | :--- | :--- |
-| **HOLD_BASELINE** | PASSIVE_HOLD | 99.6% | 0.4% | Baseline attrition |
-| **HOLD_BASELINE** | AGGRESSIVE_UNDERCUT | 99.1% | 0.9% | Rivals offer 40% discount |
-| **PRICE_INCREASE** | PASSIVE_HOLD (Naive) | 113.3% | 1.5% | Naive static assumption |
-| **PRICE_INCREASE** | AGGRESSIVE_UNDERCUT | 109.4% | 4.9% | Retaliatory migration buyout |
-| **DEFENSIVE_DISCOUNT** | FEATURE_MATCH_BUNDLE | 89.6% | 0.5% | Margin compression |
-| **WHITE_GLOVE_EXPANSION** | TARGETED_ACCOUNT_POACH | 104.3% | 0.7% | Minimax Nash Equilibrium |
+The engine scores every pair of 4 vendor strategies and 4 rival replies. For each pair it works out how much contract value is lost, what the strategy costs, and what the rival keeps after its own discount and campaign cost. The numbers come from two places anyone can edit in `gametheory.py`: `MarketAssumptions` and the three competitor profiles. They are guesses, not measurements. Run `GET /api/gametheory/equilibrium` for the current matrix.
 
 ---
 
-## 3. Nash & Minimax Equilibrium Solver
+## 3. Finding the answer, and how much to trust it
 
-The solver evaluates the payoff matrix to determine whether a pure Nash equilibrium exists where neither player can unilaterally improve their payoff. When pure equilibria are absent, it calculates the **Minimax-Robust Equilibrium**, identifying the strategy that maximizes portfolio enterprise value against the rival's worst-case counter-move.
+The solver looks for a pure Nash equilibrium, where neither side gains by switching alone. If there is none, it picks the strategy with the best worst case (minimax).
 
-### Exposing Naive Model Blindspots
-Financial planning models frequently forecast that a +15% price hike delivers pure expansion with 0.5% baseline churn. The Game-Theoretic Simulator exposes that rational rivals counter with aggressive migration subsidies, driving churn to 4.9% and leaving hundreds of thousands of dollars in unmodeled at-risk revenue.
+`strategy_sensitivity` then solves the game 243 more times with each uncertain assumption at half, as written, and one and a half times. If the winner changes often, the answer depends on the guesses and should not be relied on. Tests check that each of the four strategies wins under some market, and that weaker rivals take less.
 
 ---
 

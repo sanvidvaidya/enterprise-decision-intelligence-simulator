@@ -4,7 +4,7 @@ Enterprise Decision Simulator provides deterministic causal inference and point-
 
 ## 1. Structural Causal Model and Causal DAG
 
-The structural causal model (`decision_intelligence.causal`) formalizes enterprise churn mechanics as a directed acyclic graph (DAG) of 9 nodes and 12 directed edges across four categories:
+The structural causal model (`decision_intelligence.causal`) formalizes enterprise churn mechanics as a directed acyclic graph (DAG) of 9 nodes and 13 directed edges across four categories:
 - **Exogenous Drivers:** Contract ACV (`contract_acv`), Days to Renewal (`days_to_renewal`), Executive Sponsor Engaged (`executive_sponsor_engaged`).
 - **Operational Drivers:** Critical Support Tickets (`critical_tickets`).
 - **Customer Health Mediators:** CSAT Score (`csat_score`), Feature Adoption (`feature_adoption`), Seat Utilization (`seat_utilization`), Active User Decline (`active_user_decline`).

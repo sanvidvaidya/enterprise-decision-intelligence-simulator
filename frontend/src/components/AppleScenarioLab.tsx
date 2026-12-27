@@ -6,9 +6,10 @@ import {
   SupportTicket,
 } from '../types/simulator';
 import { evaluateCustomerRisk } from '../lib/riskEngine';
+import { latestUsageOf } from '../lib/scenario';
 import { Sliders, RotateCcw, CheckCircle2, ArrowRight, Sparkles, ShieldCheck, DollarSign } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { toast } from 'sonner';
+import { download, tasksCsv } from '../lib/handoff';
 
 interface AppleScenarioLabProps {
   assessments: CustomerAssessment[];
@@ -16,6 +17,8 @@ interface AppleScenarioLabProps {
   allUsage: UsageEvent[];
   allTickets: SupportTicket[];
   initialSelectedCustomer?: CustomerAssessment | null;
+  asOf: Date;
+  onRecordPlan: (plan: { account: string; change: string; scoreBefore: number; scoreAfter: number }) => Promise<void>;
 }
 
 export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
@@ -24,6 +27,8 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
   allUsage,
   allTickets,
   initialSelectedCustomer,
+  asOf,
+  onRecordPlan,
 }) => {
   const defaultCustomer =
     initialSelectedCustomer ||
@@ -47,11 +52,10 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
     [allTickets, selectedCustomerId]
   );
 
-  const latestUsage = customerUsage[0];
-  const baseActiveUsers = latestUsage?.active_users || 100;
-  const purchasedSeats = latestUsage?.seats_purchased || 200;
+  const latestUsage = latestUsageOf(customerUsage, selectedCustomerId);
+  const baseActiveUsers = latestUsage?.active_users ?? 0;
+  const purchasedSeats = latestUsage?.seats_purchased ?? 0;
 
-  // 60fps Scenario Sliders State
   const [activeUsersSlider, setActiveUsersSlider] = useState<number>(baseActiveUsers);
   const [resolveCriticalTickets, setResolveCriticalTickets] = useState<boolean>(false);
   const [extensionDays, setExtensionDays] = useState<number>(0);
@@ -62,7 +66,6 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
     setExtensionDays(0);
   }, [selectedCustomerId, baseActiveUsers]);
 
-  // Client-side instantaneous 60fps risk calculation
   const simulatedAssessment = useMemo(() => {
     if (!currentAssessment) return null;
     return evaluateCustomerRisk(
@@ -72,10 +75,11 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
       customerTickets,
       policy,
       {
-        latestActiveUsers: activeUsersSlider,
+        latestActiveUsers: latestUsage ? activeUsersSlider : undefined,
         resolveCritical: resolveCriticalTickets,
         renewalExtensionDays: extensionDays,
-      }
+      },
+      asOf
     );
   }, [
     currentAssessment,
@@ -85,6 +89,8 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
     activeUsersSlider,
     resolveCriticalTickets,
     extensionDays,
+    latestUsage,
+    asOf,
   ]);
 
   const baseScore = currentAssessment?.risk_score || 0;
@@ -92,18 +98,48 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
   const scoreDelta = simScore - baseScore;
   const isReduced = scoreDelta < 0;
 
-  const handleCommitIntervention = () => {
-    confetti({
-      particleCount: 75,
-      spread: 80,
-      origin: { y: 0.6 },
-      colors: ['#c2410c', '#10b981', '#38bdf8'],
-    });
-    toast.success(
-      `Turnaround playbook deployed for ${currentAssessment.customer.customer_name}! Risk reduced by ${Math.abs(
-        scoreDelta
-      )} points.`
-    );
+  const openCritical = customerTickets.filter(
+    (t) => t.priority === 'Critical' && (t.ticket_status === 'Open' || t.ticket_status === 'In Progress')
+  ).length;
+
+  const changes = [
+      latestUsage && activeUsersSlider !== baseActiveUsers && `active users ${baseActiveUsers} to ${activeUsersSlider}`,
+      resolveCriticalTickets && openCritical > 0 && `resolve ${openCritical} critical ticket(s)`,
+      extensionDays > 0 && `move the renewal back ${extensionDays} days`,
+    ].filter((c): c is string => !!c);
+
+  /** Logs the plan, then gives the team a task file most CRMs and trackers can import. */
+  const handleStartPlan = async () => {
+    const account = currentAssessment.customer.customer_name;
+    const due = new Date();
+    due.setDate(due.getDate() + 7);
+    try {
+      await onRecordPlan({ account, change: changes.join('; '), scoreBefore: baseScore, scoreAfter: simScore });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'The plan could not be recorded.');
+      return;
+    }
+    download('plan-tasks.csv', tasksCsv(changes.map((c) => ({
+      account, subject: `${account}: ${c}`, due: due.toISOString().slice(0, 10),
+      owner: currentAssessment.customer.account_manager_name ?? '',
+      notes: `Risk score ${baseScore} would become ${simScore} if the whole plan happens. This is not a forecast.`,
+    }))), 'text/csv');
+    toast.success('Plan logged, and its tasks downloaded for your team to import.');
+  };
+
+  const handleCopyPlan = async () => {
+    const text = [
+      `${currentAssessment.customer.customer_name}: what-if plan`,
+      `Changes: ${changes.length ? changes.join('; ') : 'none'}`,
+      `Risk score: ${baseScore} (${currentAssessment.risk_level}) to ${simScore} (${simulatedAssessment?.risk_level})`,
+      'This is the score if every change happens, not a forecast.',
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Plan copied. Paste it wherever your team works.');
+    } catch {
+      toast.error('Your browser blocked copying.');
+    }
   };
 
   const handleReset = () => {
@@ -121,19 +157,19 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold tracking-wide uppercase mb-2">
             <Sliders className="w-3.5 h-3.5 text-orange-600" />
-            <span>60FPS Turnaround Engine</span>
+            <span>Scenario Lab</span>
           </div>
           <h2 className="text-3xl md:text-4xl font-display font-extrabold text-[#2d251e] tracking-tight">
-            Intervention Simulation Lab
+            Test a plan on one account
           </h2>
           <p className="text-xs text-[#786c5c] mt-1">
-            Tactile, zero-lag browser simulation. Drag sliders to model customer success playbooks and protect ARR.
+            Change one thing at a time and see which risk points disappear. This is the score if the change happens, not a forecast.
           </p>
         </div>
 
         {/* Customer Dropdown */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-[#5e5346]">Simulate Account:</span>
+          <span className="text-xs font-semibold text-[#5e5346]">Account:</span>
           <select
             value={selectedCustomerId}
             onChange={(e) => setSelectedCustomerId(e.target.value)}
@@ -155,10 +191,10 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
           <div className="flex items-center justify-between border-b border-[#dfd3bc] pb-4">
             <div>
               <h3 className="text-lg font-display font-bold text-[#2d251e]">
-                Operational Turnaround Levers
+                What could change
               </h3>
               <p className="text-xs text-[#786c5c]">
-                Simulating interventions for {currentAssessment.customer.customer_name}
+                For {currentAssessment.customer.customer_name}
               </p>
             </div>
 
@@ -175,24 +211,26 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[#3b3229]">
-                1. Adoption Recovery (Active User Seats):
+                1. People using it
               </span>
               <span className="font-bold text-orange-600 mono-num">
-                {activeUsersSlider} / {purchasedSeats} active seats (
-                {((activeUsersSlider / purchasedSeats) * 100).toFixed(0)}% utilization)
+                {activeUsersSlider} / {purchasedSeats} seats (
+                {purchasedSeats ? ((activeUsersSlider / purchasedSeats) * 100).toFixed(0) : 0}% in use)
               </span>
             </div>
             <input
               type="range"
-              min={Math.max(10, Math.floor(baseActiveUsers * 0.5))}
-              max={purchasedSeats}
+              aria-label="People using it"
+              disabled={!latestUsage}
+              min={Math.floor(baseActiveUsers * 0.5)}
+              max={Math.max(purchasedSeats, baseActiveUsers)}
               value={activeUsersSlider}
               onChange={(e) => setActiveUsersSlider(Number(e.target.value))}
               className="w-full accent-orange-600 cursor-pointer h-2 bg-[#ded2ba] rounded-lg"
             />
             <div className="flex justify-between text-[10px] text-[#8f8270] mono-num">
-              <span>Baseline: {baseActiveUsers} active</span>
-              <span>100% Target: {purchasedSeats} seats</span>
+              <span>{latestUsage ? `Now: ${baseActiveUsers} active (${latestUsage.event_date})` : 'No usage data for this account'}</span>
+              <span>All {purchasedSeats} paid seats</span>
             </div>
           </div>
 
@@ -201,16 +239,19 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-bold text-xs text-[#3b3229]">
-                  2. Priority Support Escalation Resolution:
+                  2. Critical support tickets resolved
                 </span>
                 <p className="text-[11px] text-[#786c5c]">
-                  Deploy senior engineering taskforce to resolve open P1 escalations
+                  {openCritical ? `${openCritical} open now` : 'None open, so this changes nothing'}
                 </p>
               </div>
 
               {/* iOS Toggle Switch */}
               <button
                 type="button"
+                role="switch"
+                aria-checked={resolveCriticalTickets}
+                aria-label="Critical support tickets resolved"
                 onClick={() => setResolveCriticalTickets(!resolveCriticalTickets)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                   resolveCriticalTickets ? 'bg-orange-600' : 'bg-[#ded2ba]'
@@ -229,14 +270,15 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
           <div className="space-y-2.5 pt-3 border-t border-[#dfd3bc]">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-[#3b3229]">
-                3. Commercial Buffer Extension Runway:
+                3. Renewal date moved back
               </span>
               <span className="font-bold text-emerald-600 mono-num">
-                +{extensionDays} days extension
+                {extensionDays} days
               </span>
             </div>
             <input
               type="range"
+              aria-label="Days the renewal is moved back"
               min="0"
               max="90"
               step="15"
@@ -245,27 +287,29 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
               className="w-full accent-emerald-600 cursor-pointer h-2 bg-[#ded2ba] rounded-lg"
             />
             <div className="flex justify-between text-[10px] text-[#8f8270] mono-num">
-              <span>0 days (Original contract date)</span>
-              <span>+90 days (Full quarter runway)</span>
+              <span>Original date</span>
+              <span>90 days later</span>
             </div>
           </div>
 
           {/* Action to Deploy Strategy */}
           <div className="pt-6 border-t border-[#dfd3bc] flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-[#786c5c]">
-              Contract ARR Protected:{' '}
+              Yearly contract:{' '}
               <strong className="text-[#2d251e] mono-num">
-                ${((currentAssessment.contract?.annual_contract_value || 0) / 1000).toFixed(0)}k ARR
+                ${((currentAssessment.contract?.annual_contract_value || 0) / 1000).toFixed(0)}k
               </strong>
             </div>
 
             <button
-              onClick={handleCommitIntervention}
-              className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-2 hover:bg-orange-700 apple-spring-press shadow-[0_4px_14px_rgba(37,99,235,0.3)] transition-all"
+              onClick={handleStartPlan}
+              disabled={changes.length === 0}
+              className="disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto px-6 py-3 rounded-2xl bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-2 hover:bg-orange-700 apple-spring-press shadow-[0_4px_14px_rgba(37,99,235,0.3)] transition-all"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Deploy Turnaround Strategy & Protect ARR</span>
+              <span>Start this plan</span>
             </button>
+            <button onClick={handleCopyPlan} className="text-xs font-semibold underline text-[#4d4236] cursor-pointer">Copy as text</button>
           </div>
         </div>
 
@@ -273,7 +317,7 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
         <div className="apple-cockpit-card p-6 md:p-8 flex flex-col justify-between space-y-6">
           <div className="space-y-4">
             <h3 className="text-sm font-bold text-[#2d251e] border-b border-[#dfd3bc] pb-3">
-              Live Score Impact Ticker
+              What it does to the score
             </h3>
 
             {/* Before vs After Scoreboard */}
@@ -285,7 +329,7 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
                 <div className="text-3xl font-display font-bold text-[#4d4236] mono-num">
                   {baseScore} pts
                 </div>
-                <span className="text-[10px] font-bold text-rose-600">
+                <span className="text-[10px] font-bold text-[#5e5346]">
                   {currentAssessment.risk_level} Risk
                 </span>
               </div>
@@ -327,7 +371,7 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
             {/* Factor Waterfall */}
             <div className="space-y-2">
               <span className="text-xs font-semibold text-[#786c5c] uppercase tracking-wide">
-                Simulated Factor Breakdown:
+                Points that remain
               </span>
               <div className="space-y-1.5 max-h-56 overflow-y-auto">
                 {simulatedAssessment.factors.map((f, idx) => (
@@ -346,10 +390,10 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
                   <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
                     <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto" />
                     <div className="text-xs font-bold text-emerald-700">
-                      Zero Risk Factors Active
+                      No risk rules triggered
                     </div>
                     <p className="text-[11px] text-emerald-600">
-                      Turnaround plan eliminates all risk triggers.
+                      The rules find no warning signs under this plan.
                     </p>
                   </div>
                 )}
@@ -358,7 +402,7 @@ export const AppleScenarioLab: React.FC<AppleScenarioLabProps> = ({
           </div>
 
           <div className="p-3.5 rounded-2xl bg-orange-50/80 border border-orange-200 text-[11px] text-orange-950 font-medium leading-relaxed">
-            ⚡ 60fps continuous evaluation in client memory. All scores backed by immutable audit records.
+            Calculated in your browser. Starting a plan adds it to the change log and downloads a task file. Nothing is sent to anyone.
           </div>
         </div>
       </div>

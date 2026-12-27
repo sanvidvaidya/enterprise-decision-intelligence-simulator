@@ -85,223 +85,223 @@
       "segment": "Enterprise",
       "employee_count": 9702,
       "region": "Europe",
-      "account_manager_id": "AM-001",
+      "account_manager_id": "AM-002",
       "customer_status": "Active",
       "created_at": "2023-01-02"
     },
     {
       "customer_id": "CUS-007",
       "customer_name": "Granite Energy",
-      "industry": "Technology",
+      "industry": "Energy",
       "segment": "Mid-Market",
       "employee_count": 2688,
       "region": "Asia Pacific",
-      "account_manager_id": "AM-002",
+      "account_manager_id": "AM-003",
       "customer_status": "Active",
       "created_at": "2025-05-23"
     },
     {
       "customer_id": "CUS-008",
       "customer_name": "Harbor Education",
-      "industry": "Healthcare",
+      "industry": "Education",
       "segment": "SMB",
       "employee_count": 806,
       "region": "Latin America",
-      "account_manager_id": "AM-003",
+      "account_manager_id": "AM-004",
       "customer_status": "Active",
       "created_at": "2025-01-17"
     },
     {
       "customer_id": "CUS-009",
       "customer_name": "Indigo Media",
-      "industry": "Financial Services",
+      "industry": "Media",
       "segment": "Enterprise",
       "employee_count": 5863,
       "region": "North America",
-      "account_manager_id": "AM-004",
+      "account_manager_id": "AM-005",
       "customer_status": "Active",
       "created_at": "2023-07-25"
     },
     {
       "customer_id": "CUS-010",
       "customer_name": "Juniper Labs",
-      "industry": "Logistics",
+      "industry": "Healthcare",
       "segment": "Mid-Market",
       "employee_count": 1365,
       "region": "Europe",
-      "account_manager_id": "AM-005",
+      "account_manager_id": "AM-001",
       "customer_status": "At Risk",
       "created_at": "2022-11-23"
     },
     {
       "customer_id": "CUS-011",
       "customer_name": "Keystone Analytics",
-      "industry": "Retail",
+      "industry": "Technology",
       "segment": "SMB",
       "employee_count": 612,
       "region": "Asia Pacific",
-      "account_manager_id": "AM-001",
+      "account_manager_id": "AM-003",
       "customer_status": "Active",
       "created_at": "2024-10-16"
     },
     {
       "customer_id": "CUS-012",
       "customer_name": "Lighthouse Foods",
-      "industry": "Manufacturing",
+      "industry": "Food and Beverage",
       "segment": "Enterprise",
       "employee_count": 4404,
       "region": "Latin America",
-      "account_manager_id": "AM-002",
+      "account_manager_id": "AM-004",
       "customer_status": "Active",
       "created_at": "2022-12-06"
     },
     {
       "customer_id": "CUS-013",
       "customer_name": "Meridian Travel",
-      "industry": "Technology",
+      "industry": "Travel",
       "segment": "Mid-Market",
       "employee_count": 1800,
       "region": "North America",
-      "account_manager_id": "AM-003",
+      "account_manager_id": "AM-005",
       "customer_status": "Active",
       "created_at": "2022-11-30"
     },
     {
       "customer_id": "CUS-014",
       "customer_name": "Northwind Security",
-      "industry": "Healthcare",
+      "industry": "Technology",
       "segment": "SMB",
       "employee_count": 250,
       "region": "Europe",
-      "account_manager_id": "AM-004",
+      "account_manager_id": "AM-001",
       "customer_status": "Active",
       "created_at": "2024-07-02"
     },
     {
       "customer_id": "CUS-015",
       "customer_name": "Orchid Bio",
-      "industry": "Financial Services",
+      "industry": "Healthcare",
       "segment": "Enterprise",
       "employee_count": 10556,
       "region": "Asia Pacific",
-      "account_manager_id": "AM-005",
+      "account_manager_id": "AM-002",
       "customer_status": "At Risk",
       "created_at": "2023-01-02"
     },
     {
       "customer_id": "CUS-016",
       "customer_name": "Pioneer Legal",
-      "industry": "Logistics",
+      "industry": "Legal Services",
       "segment": "Mid-Market",
       "employee_count": 3910,
       "region": "Latin America",
-      "account_manager_id": "AM-001",
+      "account_manager_id": "AM-004",
       "customer_status": "Active",
       "created_at": "2024-04-30"
     },
     {
       "customer_id": "CUS-017",
       "customer_name": "Quartz Mobility",
-      "industry": "Retail",
+      "industry": "Logistics",
       "segment": "SMB",
       "employee_count": 312,
       "region": "North America",
-      "account_manager_id": "AM-002",
+      "account_manager_id": "AM-005",
       "customer_status": "Active",
       "created_at": "2023-11-13"
     },
     {
       "customer_id": "CUS-018",
       "customer_name": "Redwood Telecom",
-      "industry": "Manufacturing",
+      "industry": "Telecommunications",
       "segment": "Enterprise",
       "employee_count": 3003,
       "region": "Europe",
-      "account_manager_id": "AM-003",
+      "account_manager_id": "AM-001",
       "customer_status": "Active",
       "created_at": "2023-11-23"
     },
     {
       "customer_id": "CUS-019",
       "customer_name": "Summit Hospitality",
-      "industry": "Technology",
+      "industry": "Hospitality",
       "segment": "Mid-Market",
       "employee_count": 1905,
       "region": "Asia Pacific",
-      "account_manager_id": "AM-004",
+      "account_manager_id": "AM-002",
       "customer_status": "Active",
       "created_at": "2025-03-14"
     },
     {
       "customer_id": "CUS-020",
       "customer_name": "Tidal Commerce",
-      "industry": "Healthcare",
+      "industry": "Retail",
       "segment": "SMB",
       "employee_count": 432,
       "region": "Latin America",
-      "account_manager_id": "AM-005",
+      "account_manager_id": "AM-003",
       "customer_status": "At Risk",
       "created_at": "2023-01-21"
     },
     {
       "customer_id": "CUS-021",
       "customer_name": "Umber Construction",
-      "industry": "Financial Services",
+      "industry": "Construction",
       "segment": "Enterprise",
       "employee_count": 13124,
       "region": "North America",
-      "account_manager_id": "AM-001",
+      "account_manager_id": "AM-005",
       "customer_status": "Active",
       "created_at": "2024-10-27"
     },
     {
       "customer_id": "CUS-022",
       "customer_name": "Vertex Insurance",
-      "industry": "Logistics",
+      "industry": "Insurance",
       "segment": "Mid-Market",
       "employee_count": 1044,
       "region": "Europe",
-      "account_manager_id": "AM-002",
+      "account_manager_id": "AM-001",
       "customer_status": "Active",
       "created_at": "2024-08-11"
     },
     {
       "customer_id": "CUS-023",
       "customer_name": "Willow Software",
-      "industry": "Retail",
+      "industry": "Technology",
       "segment": "SMB",
       "employee_count": 354,
       "region": "Asia Pacific",
-      "account_manager_id": "AM-003",
+      "account_manager_id": "AM-002",
       "customer_status": "Active",
       "created_at": "2024-03-25"
     },
     {
       "customer_id": "CUS-024",
       "customer_name": "Xenon Aerospace",
-      "industry": "Manufacturing",
+      "industry": "Aerospace",
       "segment": "Enterprise",
       "employee_count": 8256,
       "region": "Latin America",
-      "account_manager_id": "AM-004",
+      "account_manager_id": "AM-003",
       "customer_status": "Active",
       "created_at": "2023-05-18"
     },
     {
       "customer_id": "CUS-025",
       "customer_name": "Yellowtail Foods",
-      "industry": "Technology",
+      "industry": "Food and Beverage",
       "segment": "Mid-Market",
       "employee_count": 2640,
       "region": "North America",
-      "account_manager_id": "AM-005",
+      "account_manager_id": "AM-004",
       "customer_status": "At Risk",
       "created_at": "2022-12-24"
     },
     {
       "customer_id": "CUS-026",
       "customer_name": "Zenith Consulting",
-      "industry": "Healthcare",
+      "industry": "Professional Services",
       "segment": "SMB",
       "employee_count": 336,
       "region": "Europe",
@@ -312,7 +312,7 @@
     {
       "customer_id": "CUS-027",
       "customer_name": "Atlas Public Sector",
-      "industry": "Financial Services",
+      "industry": "Public Sector",
       "segment": "Enterprise",
       "employee_count": 5139,
       "region": "Asia Pacific",
@@ -323,7 +323,7 @@
     {
       "customer_id": "CUS-028",
       "customer_name": "Beacon Properties",
-      "industry": "Logistics",
+      "industry": "Real Estate",
       "segment": "Mid-Market",
       "employee_count": 376,
       "region": "Latin America",
@@ -334,7 +334,7 @@
     {
       "customer_id": "CUS-029",
       "customer_name": "Cascade Robotics",
-      "industry": "Retail",
+      "industry": "Manufacturing",
       "segment": "SMB",
       "employee_count": 276,
       "region": "North America",
@@ -345,7 +345,7 @@
     {
       "customer_id": "CUS-030",
       "customer_name": "Driftwood Apparel",
-      "industry": "Manufacturing",
+      "industry": "Retail",
       "segment": "Enterprise",
       "employee_count": 2600,
       "region": "Europe",
@@ -3269,1391 +3269,6 @@
       "sessions": 3344,
       "feature_adoption_pct": 26.0,
       "source_system": "product_analytics"
-    }
-  ],
-  "assessments": [
-    {
-      "customer": {
-        "customer_id": "CUS-020",
-        "customer_name": "Tidal Commerce",
-        "industry": "Healthcare",
-        "segment": "SMB",
-        "employee_count": 432,
-        "region": "Latin America",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2023-01-21",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-020",
-        "customer_id": "CUS-020",
-        "contract_start_date": "2025-09-14",
-        "contract_end_date": "2026-09-14",
-        "renewal_date": "2026-09-14",
-        "annual_contract_value": 4806.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 95,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Declining product usage",
-          "points": 30,
-          "explanation": "Active users declined 59% from 17 to 7 in the latest month.",
-          "evidence_record_ids": [
-            "USE-020-05",
-            "USE-020-06"
-          ],
-          "recommended_action": "Schedule a usage-review meeting and agree an adoption recovery plan."
-        },
-        {
-          "name": "Low seat engagement",
-          "points": 15,
-          "explanation": "Only 26% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-020-06"
-          ],
-          "recommended_action": "Identify inactive teams and run targeted enablement sessions."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-020-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 5 day(s) on 2026-09-14.",
-          "evidence_record_ids": [
-            "CON-020"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Schedule a usage-review meeting and agree an adoption recovery plan.",
-        "Identify inactive teams and run targeted enablement sessions.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-010",
-        "customer_name": "Juniper Labs",
-        "industry": "Logistics",
-        "segment": "Mid-Market",
-        "employee_count": 1365,
-        "region": "Europe",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2022-11-23",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-010",
-        "customer_id": "CUS-010",
-        "contract_start_date": "2025-09-27",
-        "contract_end_date": "2026-09-27",
-        "renewal_date": "2026-09-27",
-        "annual_contract_value": 15106.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 95,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Declining product usage",
-          "points": 30,
-          "explanation": "Active users declined 33% from 27 to 18 in the latest month.",
-          "evidence_record_ids": [
-            "USE-010-05",
-            "USE-010-06"
-          ],
-          "recommended_action": "Schedule a usage-review meeting and agree an adoption recovery plan."
-        },
-        {
-          "name": "Low seat engagement",
-          "points": 15,
-          "explanation": "Only 20% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-010-06"
-          ],
-          "recommended_action": "Identify inactive teams and run targeted enablement sessions."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-010-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 18 day(s) on 2026-09-27.",
-          "evidence_record_ids": [
-            "CON-010"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Schedule a usage-review meeting and agree an adoption recovery plan.",
-        "Identify inactive teams and run targeted enablement sessions.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-005",
-        "customer_name": "Evergreen Retail",
-        "industry": "Retail",
-        "segment": "SMB",
-        "employee_count": 215,
-        "region": "North America",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2024-01-20",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-005",
-        "customer_id": "CUS-005",
-        "contract_start_date": "2025-09-17",
-        "contract_end_date": "2026-09-17",
-        "renewal_date": "2026-09-17",
-        "annual_contract_value": 7955.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 95,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Declining product usage",
-          "points": 30,
-          "explanation": "Active users declined 37% from 27 to 17 in the latest month.",
-          "evidence_record_ids": [
-            "USE-005-05",
-            "USE-005-06"
-          ],
-          "recommended_action": "Schedule a usage-review meeting and agree an adoption recovery plan."
-        },
-        {
-          "name": "Low seat engagement",
-          "points": 15,
-          "explanation": "Only 40% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-005-06"
-          ],
-          "recommended_action": "Identify inactive teams and run targeted enablement sessions."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-005-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 8 day(s) on 2026-09-17.",
-          "evidence_record_ids": [
-            "CON-005"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Schedule a usage-review meeting and agree an adoption recovery plan.",
-        "Identify inactive teams and run targeted enablement sessions.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-015",
-        "customer_name": "Orchid Bio",
-        "industry": "Financial Services",
-        "segment": "Enterprise",
-        "employee_count": 10556,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2023-01-02",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-015",
-        "customer_id": "CUS-015",
-        "contract_start_date": "2025-09-25",
-        "contract_end_date": "2026-09-25",
-        "renewal_date": "2026-09-25",
-        "annual_contract_value": 76908.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 70,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 15,
-          "explanation": "Only 31% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-015-06"
-          ],
-          "recommended_action": "Identify inactive teams and run targeted enablement sessions."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-015-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 16 day(s) on 2026-09-25.",
-          "evidence_record_ids": [
-            "CON-015"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $76,908.",
-          "evidence_record_ids": [
-            "CON-015"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Identify inactive teams and run targeted enablement sessions.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-025",
-        "customer_name": "Yellowtail Foods",
-        "industry": "Technology",
-        "segment": "Mid-Market",
-        "employee_count": 2640,
-        "region": "North America",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2022-12-24",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-025",
-        "customer_id": "CUS-025",
-        "contract_start_date": "2025-09-25",
-        "contract_end_date": "2026-09-25",
-        "renewal_date": "2026-09-25",
-        "annual_contract_value": 42460.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 65,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 15,
-          "explanation": "Only 35% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-025-06"
-          ],
-          "recommended_action": "Identify inactive teams and run targeted enablement sessions."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-025-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 16 day(s) on 2026-09-25.",
-          "evidence_record_ids": [
-            "CON-025"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Identify inactive teams and run targeted enablement sessions.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-030",
-        "customer_name": "Driftwood Apparel",
-        "industry": "Manufacturing",
-        "segment": "Enterprise",
-        "employee_count": 2600,
-        "region": "Europe",
-        "account_manager_id": "AM-005",
-        "customer_status": "At Risk",
-        "created_at": "2022-09-28",
-        "account_manager_name": "Noah Williams",
-        "account_manager_email": "noah.williams@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-030",
-        "customer_id": "CUS-030",
-        "contract_start_date": "2025-09-29",
-        "contract_end_date": "2026-09-29",
-        "renewal_date": "2026-09-29",
-        "annual_contract_value": 49400.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 0
-      },
-      "risk_score": 58,
-      "risk_level": "High",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 40% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-030-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Unresolved critical support",
-          "points": 30,
-          "explanation": "1 critical ticket(s) remain unresolved.",
-          "evidence_record_ids": [
-            "TKT-030-01"
-          ],
-          "recommended_action": "Escalate to support leadership, assign an owner, and send the customer a resolution timeline."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 20 day(s) on 2026-09-29.",
-          "evidence_record_ids": [
-            "CON-030"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Escalate to support leadership, assign an owner, and send the customer a resolution timeline.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-006",
-        "customer_name": "Fjord Manufacturing",
-        "industry": "Manufacturing",
-        "segment": "Enterprise",
-        "employee_count": 9702,
-        "region": "Europe",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2023-01-02",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-006",
-        "customer_id": "CUS-006",
-        "contract_start_date": "2025-10-03",
-        "contract_end_date": "2026-10-03",
-        "renewal_date": "2026-10-03",
-        "annual_contract_value": 130977.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 38,
-      "risk_level": "Medium",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 56% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-006-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 24 day(s) on 2026-10-03.",
-          "evidence_record_ids": [
-            "CON-006"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 10,
-          "explanation": "Annual contract value is $130,977.",
-          "evidence_record_ids": [
-            "CON-006"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-024",
-        "customer_name": "Xenon Aerospace",
-        "industry": "Manufacturing",
-        "segment": "Enterprise",
-        "employee_count": 8256,
-        "region": "Latin America",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2023-05-18",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-024",
-        "customer_id": "CUS-024",
-        "contract_start_date": "2025-10-07",
-        "contract_end_date": "2026-10-07",
-        "renewal_date": "2026-10-07",
-        "annual_contract_value": 85140.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 33,
-      "risk_level": "Medium",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 59% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-024-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 28 day(s) on 2026-10-07.",
-          "evidence_record_ids": [
-            "CON-024"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $85,140.",
-          "evidence_record_ids": [
-            "CON-024"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-009",
-        "customer_name": "Indigo Media",
-        "industry": "Financial Services",
-        "segment": "Enterprise",
-        "employee_count": 5863,
-        "region": "North America",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2023-07-25",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-009",
-        "customer_id": "CUS-009",
-        "contract_start_date": "2025-10-06",
-        "contract_end_date": "2026-10-06",
-        "renewal_date": "2026-10-06",
-        "annual_contract_value": 71955.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 33,
-      "risk_level": "Medium",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 49% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-009-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 20,
-          "explanation": "Renewal is in 27 day(s) on 2026-10-06.",
-          "evidence_record_ids": [
-            "CON-009"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $71,955.",
-          "evidence_record_ids": [
-            "CON-009"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-021",
-        "customer_name": "Umber Construction",
-        "industry": "Financial Services",
-        "segment": "Enterprise",
-        "employee_count": 13124,
-        "region": "North America",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2024-10-27",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-021",
-        "customer_id": "CUS-021",
-        "contract_start_date": "2025-11-05",
-        "contract_end_date": "2026-11-05",
-        "renewal_date": "2026-11-05",
-        "annual_contract_value": 110396.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 30,
-      "risk_level": "Medium",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 51% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-021-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 12,
-          "explanation": "Renewal is in 57 day(s) on 2026-11-05.",
-          "evidence_record_ids": [
-            "CON-021"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 10,
-          "explanation": "Annual contract value is $110,396.",
-          "evidence_record_ids": [
-            "CON-021"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-012",
-        "customer_name": "Lighthouse Foods",
-        "industry": "Manufacturing",
-        "segment": "Enterprise",
-        "employee_count": 4404,
-        "region": "Latin America",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2022-12-06",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-012",
-        "customer_id": "CUS-012",
-        "contract_start_date": "2025-10-30",
-        "contract_end_date": "2026-10-30",
-        "renewal_date": "2026-10-30",
-        "annual_contract_value": 132120.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 30,
-      "risk_level": "Medium",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 51% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-012-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 12,
-          "explanation": "Renewal is in 51 day(s) on 2026-10-30.",
-          "evidence_record_ids": [
-            "CON-012"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 10,
-          "explanation": "Annual contract value is $132,120.",
-          "evidence_record_ids": [
-            "CON-012"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-018",
-        "customer_name": "Redwood Telecom",
-        "industry": "Manufacturing",
-        "segment": "Enterprise",
-        "employee_count": 3003,
-        "region": "Europe",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2023-11-23",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-018",
-        "customer_id": "CUS-018",
-        "contract_start_date": "2025-11-19",
-        "contract_end_date": "2026-11-19",
-        "renewal_date": "2026-11-19",
-        "annual_contract_value": 71643.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 19,
-      "risk_level": "Low",
-      "factors": [
-        {
-          "name": "Low seat engagement",
-          "points": 8,
-          "explanation": "Only 48% of purchased seats were active in the latest month.",
-          "evidence_record_ids": [
-            "USE-018-06"
-          ],
-          "recommended_action": "Share an adoption dashboard and propose administrator training."
-        },
-        {
-          "name": "Renewal approaching",
-          "points": 6,
-          "explanation": "Renewal is in 71 day(s) on 2026-11-19.",
-          "evidence_record_ids": [
-            "CON-018"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $71,643.",
-          "evidence_record_ids": [
-            "CON-018"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Share an adoption dashboard and propose administrator training.",
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-003",
-        "customer_name": "Cedar Finance",
-        "industry": "Financial Services",
-        "segment": "Enterprise",
-        "employee_count": 2625,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2024-08-23",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-003",
-        "customer_id": "CUS-003",
-        "contract_start_date": "2025-10-23",
-        "contract_end_date": "2026-10-23",
-        "renewal_date": "2026-10-23",
-        "annual_contract_value": 72750.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 17,
-      "risk_level": "Low",
-      "factors": [
-        {
-          "name": "Renewal approaching",
-          "points": 12,
-          "explanation": "Renewal is in 44 day(s) on 2026-10-23.",
-          "evidence_record_ids": [
-            "CON-003"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $72,750.",
-          "evidence_record_ids": [
-            "CON-003"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-027",
-        "customer_name": "Atlas Public Sector",
-        "industry": "Financial Services",
-        "segment": "Enterprise",
-        "employee_count": 5139,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2024-05-11",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-027",
-        "customer_id": "CUS-027",
-        "contract_start_date": "2025-11-13",
-        "contract_end_date": "2026-11-13",
-        "renewal_date": "2026-11-13",
-        "annual_contract_value": 72517.0,
-        "currency": "USD",
-        "contract_status": "Pending Renewal",
-        "auto_renew": 1
-      },
-      "risk_score": 11,
-      "risk_level": "Low",
-      "factors": [
-        {
-          "name": "Renewal approaching",
-          "points": 6,
-          "explanation": "Renewal is in 65 day(s) on 2026-11-13.",
-          "evidence_record_ids": [
-            "CON-027"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        },
-        {
-          "name": "High contract value",
-          "points": 5,
-          "explanation": "Annual contract value is $72,517.",
-          "evidence_record_ids": [
-            "CON-027"
-          ],
-          "recommended_action": "Create an executive account plan and involve the renewal sponsor."
-        }
-      ],
-      "recommended_actions": [
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
-        "Create an executive account plan and involve the renewal sponsor."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-016",
-        "customer_name": "Pioneer Legal",
-        "industry": "Logistics",
-        "segment": "Mid-Market",
-        "employee_count": 3910,
-        "region": "Latin America",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2024-04-30",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-016",
-        "customer_id": "CUS-016",
-        "contract_start_date": "2025-12-02",
-        "contract_end_date": "2026-12-02",
-        "renewal_date": "2026-12-02",
-        "annual_contract_value": 38180.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 6,
-      "risk_level": "Low",
-      "factors": [
-        {
-          "name": "Renewal approaching",
-          "points": 6,
-          "explanation": "Renewal is in 84 day(s) on 2026-12-02.",
-          "evidence_record_ids": [
-            "CON-016"
-          ],
-          "recommended_action": "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-        }
-      ],
-      "recommended_actions": [
-        "Confirm renewal stakeholders, commercial timeline, and success criteria this week."
-      ]
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-026",
-        "customer_name": "Zenith Consulting",
-        "industry": "Healthcare",
-        "segment": "SMB",
-        "employee_count": 336,
-        "region": "Europe",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2023-03-19",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-026",
-        "customer_id": "CUS-026",
-        "contract_start_date": "2025-12-26",
-        "contract_end_date": "2026-12-26",
-        "renewal_date": "2026-12-26",
-        "annual_contract_value": 2688.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-023",
-        "customer_name": "Willow Software",
-        "industry": "Retail",
-        "segment": "SMB",
-        "employee_count": 354,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2024-03-25",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-023",
-        "customer_id": "CUS-023",
-        "contract_start_date": "2026-01-21",
-        "contract_end_date": "2027-01-21",
-        "renewal_date": "2027-01-21",
-        "annual_contract_value": 9617.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-022",
-        "customer_name": "Vertex Insurance",
-        "industry": "Logistics",
-        "segment": "Mid-Market",
-        "employee_count": 1044,
-        "region": "Europe",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2024-08-11",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-022",
-        "customer_id": "CUS-022",
-        "contract_start_date": "2026-02-12",
-        "contract_end_date": "2027-02-12",
-        "renewal_date": "2027-02-12",
-        "annual_contract_value": 17400.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-019",
-        "customer_name": "Summit Hospitality",
-        "industry": "Technology",
-        "segment": "Mid-Market",
-        "employee_count": 1905,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2025-03-14",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-019",
-        "customer_id": "CUS-019",
-        "contract_start_date": "2026-02-28",
-        "contract_end_date": "2027-02-28",
-        "renewal_date": "2027-02-28",
-        "annual_contract_value": 14605.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-017",
-        "customer_name": "Quartz Mobility",
-        "industry": "Retail",
-        "segment": "SMB",
-        "employee_count": 312,
-        "region": "North America",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2023-11-13",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-017",
-        "customer_id": "CUS-017",
-        "contract_start_date": "2026-03-12",
-        "contract_end_date": "2027-03-12",
-        "renewal_date": "2027-03-12",
-        "annual_contract_value": 4344.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-014",
-        "customer_name": "Northwind Security",
-        "industry": "Healthcare",
-        "segment": "SMB",
-        "employee_count": 250,
-        "region": "Europe",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2024-07-02",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-014",
-        "customer_id": "CUS-014",
-        "contract_start_date": "2026-03-19",
-        "contract_end_date": "2027-03-19",
-        "renewal_date": "2027-03-19",
-        "annual_contract_value": 9950.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-013",
-        "customer_name": "Meridian Travel",
-        "industry": "Technology",
-        "segment": "Mid-Market",
-        "employee_count": 1800,
-        "region": "North America",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2022-11-30",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-013",
-        "customer_id": "CUS-013",
-        "contract_start_date": "2026-01-05",
-        "contract_end_date": "2027-01-05",
-        "renewal_date": "2027-01-05",
-        "annual_contract_value": 26100.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-011",
-        "customer_name": "Keystone Analytics",
-        "industry": "Retail",
-        "segment": "SMB",
-        "employee_count": 612,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2024-10-16",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-011",
-        "customer_id": "CUS-011",
-        "contract_start_date": "2026-03-07",
-        "contract_end_date": "2027-03-07",
-        "renewal_date": "2027-03-07",
-        "annual_contract_value": 6069.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-008",
-        "customer_name": "Harbor Education",
-        "industry": "Healthcare",
-        "segment": "SMB",
-        "employee_count": 806,
-        "region": "Latin America",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2025-01-17",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-008",
-        "customer_id": "CUS-008",
-        "contract_start_date": "2026-03-05",
-        "contract_end_date": "2027-03-05",
-        "renewal_date": "2027-03-05",
-        "annual_contract_value": 6262.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-007",
-        "customer_name": "Granite Energy",
-        "industry": "Technology",
-        "segment": "Mid-Market",
-        "employee_count": 2688,
-        "region": "Asia Pacific",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2025-05-23",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-007",
-        "customer_id": "CUS-007",
-        "contract_start_date": "2026-03-26",
-        "contract_end_date": "2027-03-26",
-        "renewal_date": "2027-03-26",
-        "annual_contract_value": 36096.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-004",
-        "customer_name": "Delta Logistics",
-        "industry": "Logistics",
-        "segment": "Mid-Market",
-        "employee_count": 1440,
-        "region": "Latin America",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2023-03-28",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-004",
-        "customer_id": "CUS-004",
-        "contract_start_date": "2026-02-13",
-        "contract_end_date": "2027-02-13",
-        "renewal_date": "2027-02-13",
-        "annual_contract_value": 18048.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-029",
-        "customer_name": "Cascade Robotics",
-        "industry": "Retail",
-        "segment": "SMB",
-        "employee_count": 276,
-        "region": "North America",
-        "account_manager_id": "AM-004",
-        "customer_status": "Active",
-        "created_at": "2023-07-24",
-        "account_manager_name": "Elena Garcia",
-        "account_manager_email": "elena.garcia@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-029",
-        "customer_id": "CUS-029",
-        "contract_start_date": "2026-01-14",
-        "contract_end_date": "2027-01-14",
-        "renewal_date": "2027-01-14",
-        "annual_contract_value": 13317.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-002",
-        "customer_name": "Bluebird Health",
-        "industry": "Healthcare",
-        "segment": "SMB",
-        "employee_count": 804,
-        "region": "Europe",
-        "account_manager_id": "AM-002",
-        "customer_status": "Active",
-        "created_at": "2024-03-16",
-        "account_manager_name": "Daniel Okafor",
-        "account_manager_email": "daniel.okafor@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-002",
-        "customer_id": "CUS-002",
-        "contract_start_date": "2026-01-22",
-        "contract_end_date": "2027-01-22",
-        "renewal_date": "2027-01-22",
-        "annual_contract_value": 9112.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-028",
-        "customer_name": "Beacon Properties",
-        "industry": "Logistics",
-        "segment": "Mid-Market",
-        "employee_count": 376,
-        "region": "Latin America",
-        "account_manager_id": "AM-003",
-        "customer_status": "Active",
-        "created_at": "2022-08-21",
-        "account_manager_name": "Priya Nair",
-        "account_manager_email": "priya.nair@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-028",
-        "customer_id": "CUS-028",
-        "contract_start_date": "2025-12-12",
-        "contract_end_date": "2026-12-12",
-        "renewal_date": "2026-12-12",
-        "annual_contract_value": 16826.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
-    },
-    {
-      "customer": {
-        "customer_id": "CUS-001",
-        "customer_name": "Acme Systems",
-        "industry": "Technology",
-        "segment": "Mid-Market",
-        "employee_count": 1312,
-        "region": "North America",
-        "account_manager_id": "AM-001",
-        "customer_status": "Active",
-        "created_at": "2022-12-28",
-        "account_manager_name": "Maya Chen",
-        "account_manager_email": "maya.chen@northstar.example"
-      },
-      "contract": {
-        "contract_id": "CON-001",
-        "customer_id": "CUS-001",
-        "contract_start_date": "2026-02-08",
-        "contract_end_date": "2027-02-08",
-        "renewal_date": "2027-02-08",
-        "annual_contract_value": 27880.0,
-        "currency": "USD",
-        "contract_status": "Active",
-        "auto_renew": 1
-      },
-      "risk_score": 0,
-      "risk_level": "Low",
-      "factors": [],
-      "recommended_actions": []
     }
   ]
 }

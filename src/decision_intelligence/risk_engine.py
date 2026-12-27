@@ -82,9 +82,11 @@ def _factor_list(
     policy = policy or DEFAULT_POLICY
     factors: list[RiskFactor] = []
     usage = context["usage"]
-    if len(usage) == 2:
-        latest, previous = usage[0], usage[1]
+    if usage:
+        latest = usage[0]
         active_users = latest["active_users"] if latest_active_users is None else latest_active_users
+        # With a single month on record there is nothing to compare, so no decline.
+        previous = usage[1] if len(usage) > 1 else {**latest, "active_users": active_users}
         decline = (previous["active_users"] - active_users) / max(previous["active_users"], 1)
         if decline >= policy["usage_decline_high_threshold"]:
             factors.append(
@@ -160,7 +162,9 @@ def _factor_list(
                 RiskFactor(
                     "Renewal approaching",
                     points,
-                    f"Renewal is in {days} day(s) on {renewal.isoformat()}.",
+                    f"Renewal is in {days} day(s) on {renewal.isoformat()}."
+                    if days >= 0
+                    else f"The renewal date passed {-days} day(s) ago, on {renewal.isoformat()}.",
                     [contract["contract_id"]],
                     "Confirm renewal stakeholders, commercial timeline, and success criteria this week.",
                 )

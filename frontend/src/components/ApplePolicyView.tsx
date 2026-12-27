@@ -1,34 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PolicyParameters, CustomerAssessment } from '../types/simulator';
-import { Settings, ShieldCheck, CheckCircle2, RotateCcw, Save, Sliders, Lock, ArrowUpRight, Scale } from 'lucide-react';
-import { toast } from 'sonner';
+import { RotateCcw, Lock, Scale } from 'lucide-react';
+import type { Governance } from '../hooks/useGovernance';
+import { ApprovalPanel } from './ApprovalPanel';
+import { BacktestPanel } from './BacktestPanel';
+import { DEFAULT_POLICY } from '../data/simulatorData';
 
 interface ApplePolicyViewProps {
-  policy: PolicyParameters;
-  onUpdatePolicy: (newPolicy: PolicyParameters) => void;
-  onResetPolicy: () => void;
+  governance: Governance;
+  scoreWith: (policy: PolicyParameters) => CustomerAssessment[];
   assessments: CustomerAssessment[];
 }
 
-export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
-  policy,
-  onUpdatePolicy,
-  onResetPolicy,
-  assessments,
-}) => {
+export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({ governance, scoreWith, assessments }) => {
+  const { policy } = governance;
   const [draft, setDraft] = useState<PolicyParameters>({ ...policy });
+  useEffect(() => setDraft({ ...policy }), [policy]);
 
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    onUpdatePolicy(draft);
-    toast.success('Dual-custody policy applied across portfolio!');
-  };
-
-  const handleReset = () => {
-    onResetPolicy();
-    setDraft({ ...policy });
-    toast.info('Restored default deterministic policy');
-  };
+  const handleReset = () => setDraft({ ...DEFAULT_POLICY });
 
   const highCount = assessments.filter(a => a.risk_level === 'High').length;
   const medCount = assessments.filter(a => a.risk_level === 'Medium').length;
@@ -41,13 +30,13 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-600/10 text-orange-600 text-[11px] font-bold font-mono tracking-wider mb-2 border border-orange-500/20">
             <Lock className="w-3 h-3" />
-            <span>DUAL-CUSTODY AUDIT GOVERNANCE</span>
+            <span>SCORING RULES</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-[#1f1a16] font-display tracking-tight">
-            Scoring Policy Engine
+            Change how scores are calculated
           </h1>
           <p className="text-xs text-[#786c5c] mt-1 font-sans">
-            Deterministic risk weights & thresholds. Every tuning parameter is mathematically reproducible with full auditability.
+            Try different rules here. Nothing changes until a second person approves, and every approved change is logged.
           </p>
         </div>
 
@@ -56,20 +45,20 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
           className="px-4 py-2 rounded-full apple-glass-pill hover:bg-[#ded2ba]/60 text-[#4d4236] font-semibold text-xs flex items-center gap-1.5 transition-all self-start active:scale-[0.96] cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Defaults</span>
+          <span>Load the default rules</span>
         </button>
       </div>
 
       {/* Portfolio Impact Preview Pill */}
-      <div className="apple-card p-5 bg-gradient-to-r from-orange-50/40 via-amber-50/20 to-[#ede4d0] border-orange-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="apple-cockpit-card p-5 bg-gradient-to-r from-orange-50/40 via-amber-50/20 to-[#ede4d0] border-orange-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-orange-600 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(37,99,235,0.3)]">
             <Scale className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-[#2d251e]">Current Portfolio Distribution</div>
+            <div className="text-xs font-bold text-[#2d251e]">Accounts under the current rules</div>
             <div className="text-[11px] text-[#786c5c] font-sans">
-              Dynamic threshold impact across 30 enterprise accounts
+              {assessments.length} accounts
             </div>
           </div>
         </div>
@@ -82,27 +71,27 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
           <div className="h-6 w-px bg-[#ded2ba]" />
           <div className="text-center">
             <div className="text-xs font-mono font-bold text-amber-600">{medCount}</div>
-            <div className="text-[10px] text-[#8f8270] uppercase font-semibold">Watchlist</div>
+            <div className="text-[10px] text-[#8f8270] uppercase font-semibold">Medium</div>
           </div>
           <div className="h-6 w-px bg-[#ded2ba]" />
           <div className="text-center">
             <div className="text-xs font-mono font-bold text-emerald-600">{lowCount}</div>
-            <div className="text-[10px] text-[#8f8270] uppercase font-semibold">Healthy</div>
+            <div className="text-[10px] text-[#8f8270] uppercase font-semibold">Low</div>
           </div>
         </div>
       </div>
 
       {/* Main Form */}
-      <form onSubmit={handleSave} className="space-y-6">
+      <div className="space-y-6">
         {/* Section 1 */}
-        <div className="apple-card p-6 sm:p-8 space-y-6">
+        <div className="apple-cockpit-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#dfd3bc] pb-4">
             <div>
               <h3 className="text-base font-bold text-[#1f1a16] font-display">
-                1. Risk Band Classification Thresholds
+                1. Where each risk level starts
               </h3>
               <p className="text-[11px] text-[#8f8270] font-sans">
-                Adjust points required to trip automated executive escalation vs. watchlist containment.
+                The number of points an account needs to count as high or medium risk.
               </p>
             </div>
             <span className="font-mono text-[11px] font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-md">
@@ -115,13 +104,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
             <div className="p-5 rounded-2xl bg-[#ece3cf]/70 border border-[#d6c8ad]/60 space-y-3">
               <div className="flex justify-between items-baseline">
                 <label className="text-xs font-bold text-[#3b3229] font-sans">
-                  High-Risk Threshold
+                  High risk starts at
                 </label>
                 <span className="font-mono text-sm font-bold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-md border border-rose-100">
                   {draft.high_risk_threshold} pts
                 </span>
               </div>
               <input
+                aria-label="High risk starts at"
                 type="range"
                 min="40"
                 max="90"
@@ -142,13 +132,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
             <div className="p-5 rounded-2xl bg-[#ece3cf]/70 border border-[#d6c8ad]/60 space-y-3">
               <div className="flex justify-between items-baseline">
                 <label className="text-xs font-bold text-[#3b3229] font-sans">
-                  Watchlist / Medium Threshold
+                  Medium risk starts at
                 </label>
                 <span className="font-mono text-sm font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-md border border-amber-100">
                   {draft.medium_risk_threshold} pts
                 </span>
               </div>
               <input
+                aria-label="Medium risk starts at"
                 type="range"
                 min="20"
                 max="50"
@@ -168,14 +159,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
         </div>
 
         {/* Section 2: Penalty Weights */}
-        <div className="apple-card p-6 sm:p-8 space-y-6">
+        <div className="apple-cockpit-card p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[#dfd3bc] pb-4">
             <div>
               <h3 className="text-base font-bold text-[#1f1a16] font-display">
-                2. Telemetry & Support Penalty Weights
+                2. Points each problem adds
               </h3>
               <p className="text-[11px] text-[#8f8270] font-sans">
-                Fine-tune additive points injected when customer health anomalies are detected.
+                More points means that problem matters more.
               </p>
             </div>
             <span className="font-mono text-[11px] font-bold text-orange-600 bg-orange-50 px-2.5 py-1 rounded-md">
@@ -187,13 +178,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
             <div className="p-4 rounded-2xl bg-[#ece3cf]/70 border border-[#d6c8ad]/60 space-y-3">
               <div className="flex justify-between items-baseline">
                 <label className="text-xs font-bold text-[#3b3229] font-sans">
-                  Usage Decline (&gt;30%)
+                  Usage fell 30% or more
                 </label>
                 <span className="font-mono text-xs font-bold text-orange-600">
                   +{draft.usage_decline_high_points} pts
                 </span>
               </div>
               <input
+                aria-label="Usage fell 30% or more"
                 type="range"
                 min="10"
                 max="50"
@@ -209,13 +201,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
             <div className="p-4 rounded-2xl bg-[#ece3cf]/70 border border-[#d6c8ad]/60 space-y-3">
               <div className="flex justify-between items-baseline">
                 <label className="text-xs font-bold text-[#3b3229] font-sans">
-                  Critical P1 Incident
+                  Critical ticket open
                 </label>
                 <span className="font-mono text-xs font-bold text-orange-600">
                   +{draft.critical_support_points} pts
                 </span>
               </div>
               <input
+                aria-label="Critical ticket open"
                 type="range"
                 min="10"
                 max="50"
@@ -231,13 +224,14 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
             <div className="p-4 rounded-2xl bg-[#ece3cf]/70 border border-[#d6c8ad]/60 space-y-3">
               <div className="flex justify-between items-baseline">
                 <label className="text-xs font-bold text-[#3b3229] font-sans">
-                  Renewal Runway (&le;30d)
+                  Renewal within {draft.renewal_near_days} days
                 </label>
                 <span className="font-mono text-xs font-bold text-orange-600">
                   +{draft.renewal_near_points} pts
                 </span>
               </div>
               <input
+                aria-label="Near renewal"
                 type="range"
                 min="10"
                 max="40"
@@ -252,22 +246,11 @@ export const ApplePolicyView: React.FC<ApplePolicyViewProps> = ({
           </div>
         </div>
 
-        {/* Submit & Audit Memo */}
-        <div className="apple-card p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-[#786c5c]">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Dual-custody signatory hash: <code className="font-mono text-[#3b3229] bg-[#e4dac4] px-1.5 py-0.5 rounded">0x7B9...4E1</code></span>
-          </div>
+        <p className="text-xs text-[#786c5c]">These rules apply to the Cockpit, Portfolio and Scenario Lab. The Python screens keep the default rules.</p>
+      </div>
 
-          <button
-            type="submit"
-            className="w-full sm:w-auto px-6 py-3 rounded-full bg-orange-600 text-white font-semibold text-xs flex items-center justify-center gap-2 hover:bg-orange-700 active:scale-[0.96] shadow-[0_4px_16px_rgba(37,99,235,0.3)] transition-all cursor-pointer"
-          >
-            <Save className="w-4 h-4" />
-            <span>Apply & Authorize Policy Changes</span>
-          </button>
-        </div>
-      </form>
+      <ApprovalPanel governance={governance} draft={draft} scoreWith={scoreWith} />
+      <BacktestPanel policy={policy} />
     </div>
   );
 };

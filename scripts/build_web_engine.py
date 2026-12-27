@@ -15,8 +15,10 @@ same code that is in ``src/``.
 
 from __future__ import annotations
 
+from contextlib import closing
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -48,12 +50,12 @@ def build() -> dict:
         subprocess.run(
             [sys.executable, "-m", "decision_intelligence.bootstrap"],
             cwd=stage,
-            env={"PYTHONPATH": str(stage / "src"), "PATH": "/usr/bin:/bin"},
+            env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(stage / "src"), os.environ.get("PYTHONPATH")]))},
             check=True,
             capture_output=True,
         )
         db_path = stage / "data" / "decision_intelligence.db"
-        with sqlite3.connect(db_path) as conn:
+        with closing(sqlite3.connect(db_path)) as conn:
             counts = {
                 table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
                 for table in ("customers", "contracts", "product_usage_events", "support_tickets", "account_managers")

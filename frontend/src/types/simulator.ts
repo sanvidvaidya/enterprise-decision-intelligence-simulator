@@ -2,8 +2,9 @@ export interface Customer {
   customer_id: string;
   customer_name: string;
   industry: string;
-  segment: 'Enterprise' | 'Mid-Market' | 'SMB';
-  employee_count: number;
+  segment: 'Enterprise' | 'Mid-Market' | 'SMB' | 'Unspecified';
+  /** null when an upload did not include it. */
+  employee_count: number | null;
   region: string;
   account_manager_id: string;
   customer_status: string;
@@ -110,6 +111,8 @@ export interface CausalEdge {
   direct_weight: number;
   mechanism: string;
   latency_days: number;
+  /** linear: weight is the model's coefficient. threshold: weight is the most points the rule can add. */
+  form: 'linear' | 'threshold';
 }
 
 export interface CausalGraphData {
@@ -295,6 +298,7 @@ export interface GameTheoreticEquilibrium {
     critical_insight: string;
   };
   high_risk_poaching_targets: VulnerabilityAssessment[];
+  sensitivity: { scenarios: number; share_pct: Record<string, number> };
 }
 
 export interface DispatchChannel {

@@ -1,38 +1,32 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CustomerAssessment } from '../types/simulator';
 import { Search, Sliders, ArrowRight, ShieldAlert, CheckCircle2, DollarSign, Mail, Compass, LayoutGrid, Sparkles } from 'lucide-react';
-import { Enterprise3DOrbitCanvas, AstrolabePreset, PlaybookManeuvers } from './3d/Enterprise3DOrbitCanvas';
-import { Enterprise3DPlaybookHUD } from './3d/Enterprise3DPlaybookHUD';
+import { Enterprise3DOrbitCanvas, AstrolabePreset } from './3d/Enterprise3DOrbitCanvas';
+import { PlanPanel } from './PlanPanel';
+import { NO_PLAN, type Plan } from '../lib/scenario';
 
 interface ApplePortfolioViewProps {
   assessments: CustomerAssessment[];
   onSelectCustomer: (assessment: CustomerAssessment) => void;
   onStartScenario: (assessment: CustomerAssessment) => void;
+  project: (plan: Plan) => CustomerAssessment[];
 }
 
 export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
   assessments,
   onSelectCustomer,
   onStartScenario,
+  project,
 }) => {
-  const [viewMode, setViewMode] = useState<'3D_ORBIT' | 'GRID'>('3D_ORBIT');
+  const [viewMode, setViewMode] = useState<'3D_ORBIT' | 'GRID'>('GRID');
   const [searchQuery, setSearchQuery] = useState('');
   const [segmentFilter, setSegmentFilter] = useState<'ALL' | 'Enterprise' | 'Mid-Market' | 'SMB'>('ALL');
   const [riskFilter, setRiskFilter] = useState<'ALL' | 'High' | 'Medium' | 'Low'>('ALL');
 
-  const [orbitIntensity, setOrbitIntensity] = useState<number>(35);
-  const [orbitManeuvers, setOrbitManeuvers] = useState<PlaybookManeuvers>({
-    execSponsor: true,
-    architect: false,
-    discount: false,
-    featureFreeze: false,
-  });
+  const [plan, setPlan] = useState<Plan>(NO_PLAN);
+  const projected = useMemo(() => project(plan), [project, plan]);
   const [orbitPreset, setOrbitPreset] = useState<AstrolabePreset>('PERSPECTIVE');
   const [selectedOrbitCustomer, setSelectedOrbitCustomer] = useState<CustomerAssessment | undefined>(assessments[0]);
-
-  const handleToggleOrbitManeuver = (key: keyof PlaybookManeuvers) => {
-    setOrbitManeuvers((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const filtered = assessments.filter((a) => {
     if (segmentFilter !== 'ALL' && a.customer.segment !== segmentFilter) return false;
@@ -55,13 +49,13 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
       <div className="text-center space-y-4 max-w-2xl mx-auto pt-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold tracking-wide uppercase">
           <Sparkles className="w-3.5 h-3.5 text-orange-600" />
-          <span>Interactive Enterprise Telemetry</span>
+          <span>Portfolio</span>
         </div>
         <h2 className="text-3xl md:text-4xl font-display font-extrabold text-[#2d251e] tracking-tight">
-          Enterprise Account Portfolio
+          All accounts
         </h2>
         <p className="text-xs text-[#786c5c]">
-          Continuous telemetry across all 30 B2B enterprise customer accounts.
+          {assessments.length} accounts. Search them, filter by risk, or see them on a map.
         </p>
 
         {/* View Switcher Capsule */}
@@ -76,7 +70,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
               }`}
             >
               <Compass className="w-4 h-4" />
-              <span>3D Risk Astrolabe</span>
+              <span>3D map</span>
             </button>
             <button
               onClick={() => setViewMode('GRID')}
@@ -87,7 +81,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
               }`}
             >
               <LayoutGrid className="w-4 h-4" />
-              <span>3-Column Fleet Grid</span>
+              <span>List</span>
             </button>
           </div>
         </div>
@@ -104,8 +98,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
                   setSelectedOrbitCustomer(a);
                   onSelectCustomer(a);
                 }}
-                playbookIntensity={orbitIntensity}
-                maneuvers={orbitManeuvers}
+                projected={projected}
                 astrolabePreset={orbitPreset}
                 onPresetChange={setOrbitPreset}
                 className="w-full h-full"
@@ -117,9 +110,9 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
                 <div className="flex items-center gap-3">
                   <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
                   <div>
-                    <span className="text-stone-400">Inspecting Node: </span>
+                    <span className="text-stone-400">Selected: </span>
                     <strong className="text-white font-display text-sm">{selectedOrbitCustomer.customer.customer_name}</strong>
-                    <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString()} ARR • </span>
+                    <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString()} a year • </span>
                     <span className={
                       selectedOrbitCustomer.risk_level === 'High' ? 'text-rose-400 font-bold' :
                       selectedOrbitCustomer.risk_level === 'Medium' ? 'text-amber-400 font-bold' :
@@ -135,13 +128,13 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
                     onClick={() => onSelectCustomer(selectedOrbitCustomer)}
                     className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium text-xs border border-stone-700 transition cursor-pointer"
                   >
-                    View Full Sheet
+                    View details
                   </button>
                   <button
                     onClick={() => onStartScenario(selectedOrbitCustomer)}
                     className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
                   >
-                    <span>Launch Scenario Lab</span>
+                    <span>Test a plan</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -149,13 +142,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
             )}
           </div>
 
-          <Enterprise3DPlaybookHUD
-            assessments={assessments}
-            playbookIntensity={orbitIntensity}
-            onIntensityChange={setOrbitIntensity}
-            maneuvers={orbitManeuvers}
-            onToggleManeuver={handleToggleOrbitManeuver}
-          />
+          <PlanPanel before={assessments} after={projected} plan={plan} onChange={setPlan} />
         </div>
       ) : (
         <>
@@ -281,7 +268,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
                 ) : (
                   <div className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs text-emerald-700 font-medium flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Nominal Health</span>
+                    <span>No risk rules triggered</span>
                   </div>
                 )}
               </div>

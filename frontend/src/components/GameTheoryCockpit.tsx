@@ -51,7 +51,7 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
         <h2 className="text-2xl font-bold font-['Outfit'] !text-stone-50">What happens to renewals when rivals react to our pricing?</h2>
         <p className="text-stone-400 text-sm mt-1 max-w-3xl">
           A 4×4 game between our renewal strategy and a rival's counter-move, scored over the whole sample portfolio. The
-          three competitors and their aggressiveness are invented archetypes written in <span className="font-mono">gametheory.py</span>.
+          three rivals and every cost and effect are my own guesses, written in <span className="font-mono">gametheory.py</span>.
           The point is the method: plans that ignore a rival's reply can look better than they are.
         </p>
       </div>
@@ -67,6 +67,10 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
                 We play {pretty(g.nash_equilibrium.optimal_vendor_strategy)}, rivals answer with {pretty(g.nash_equilibrium.expected_competitor_counter_move)}
               </div>
               <p className="text-sm text-stone-700 mt-1">{g.nash_equilibrium.strategic_rationale}</p>
+              <p className="text-sm text-stone-800 mt-3">
+                <b>How sure is this?</b> With the main guesses changed by half in {g.sensitivity.scenarios} combinations, the best move was{' '}
+                {Object.entries(g.sensitivity.share_pct).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${pretty(k)} ${v}%`).join(', ')}.
+              </p>
               <div className="flex flex-wrap gap-4 mt-3 text-sm font-mono">
                 <span>NRR {g.nash_equilibrium.projected_nrr_pct}%</span>
                 <span>Churn {g.nash_equilibrium.projected_gross_churn_pct}%</span>
@@ -88,7 +92,7 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
             <h3 className="text-lg font-bold text-stone-900 mb-1">Payoff matrix</h3>
             <p className="text-xs text-stone-500 mb-4">
               Each cell is projected NRR for that pair of moves across {g.assessed_accounts_count} accounts ({usd(g.total_pipeline_acv)} ACV).
-              A dot marks the rival's best reply to each of our strategies. The outlined cell is where neither side gains by switching alone.
+              A dot marks the rival's best reply to each of our strategies. The outlined cell is the answer: where neither side gains by switching alone or, if no such cell exists, the strategy with the best worst case.
             </p>
             <div className="overflow-x-auto">
               <table className="w-full text-xs border-separate border-spacing-1">
@@ -128,7 +132,7 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
                 <Target className="w-5 h-5 text-rose-600" /> Accounts most exposed to poaching
               </h3>
               <p className="text-xs text-stone-500 mb-4">
-                Vulnerability (0–100) adds points for a near renewal, low seat use, open critical tickets and contract size.
+                Vulnerability (0–100) adds points for a near renewal, low health, low seat use, open critical tickets and contract size.
                 Poaching probability is a logistic curve centred on 50. Click a row to see the account's causal breakdown.
               </p>
               <div className="flex h-3 rounded-full overflow-hidden mb-4" aria-label="Vulnerability tiers">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Customer,
   Contract,
@@ -10,14 +10,15 @@ import {
   SimulatorTab,
 } from './types/simulator';
 import {
-  DEFAULT_POLICY,
   RAW_CUSTOMERS,
   RAW_CONTRACTS,
   RAW_ACCOUNT_MANAGERS,
   RAW_TICKETS,
   RAW_USAGE,
 } from './data/simulatorData';
-import { evaluateCustomerRisk } from './lib/riskEngine';
+import { evaluateCustomerRisk, REFERENCE_DATE, startOfToday } from './lib/riskEngine';
+import { applyPlan, type Plan } from './lib/scenario';
+import type { UploadedDataset } from './lib/importAccounts';
 import { AppleCockpitHeader } from './components/AppleCockpitHeader';
 import { SimulatorLandingPage } from './components/SimulatorLandingPage';
 import { AppleCockpitView } from './components/AppleCockpitView';
@@ -25,79 +26,43 @@ import { ApplePortfolioView } from './components/ApplePortfolioView';
 import { AppleScenarioLab } from './components/AppleScenarioLab';
 import { ApplePolicyView } from './components/ApplePolicyView';
 import { AppleCustomerSheet } from './components/AppleCustomerSheet';
-import { EnterpriseDataUploadModal, UploadedDataset } from './components/EnterpriseDataUploadModal';
+import { EnterpriseDataUploadModal } from './components/EnterpriseDataUploadModal';
 import { CausalExplorer } from './components/CausalExplorer';
 import { TimeTravelReplay } from './components/TimeTravelReplay';
 import { GameTheoryCockpit } from './components/GameTheoryCockpit';
 import { TelemetryDispatchConsole } from './components/TelemetryDispatchConsole';
 import { EngineProofPanel } from './components/engine/EngineProofPanel';
 import { engine } from './engine/client';
+import { useGovernance } from './hooks/useGovernance';
 import { Toaster, toast } from 'sonner';
+
+const STORAGE_KEY = 'eds_uploaded_accounts_v2';
+const SAMPLE: UploadedDataset = {
+  customers: RAW_CUSTOMERS,
+  contracts: RAW_CONTRACTS,
+  tickets: RAW_TICKETS,
+  usage: RAW_USAGE,
+  accountManagers: RAW_ACCOUNT_MANAGERS,
+};
 
 export const App: React.FC = () => {
   // Navigation
   const [currentTab, setCurrentTab] = useState<SimulatorTab>('LANDING');
-  const [policy, setPolicy] = useState<PolicyParameters>(DEFAULT_POLICY);
+  const governance = useGovernance();
+  const { policy } = governance;
 
-  // Dynamic Physical Dataset State (supports local storage persistence)
-  const [customers, setCustomers] = useState<Customer[]>(() => {
+  // Uploaded accounts stay in this browser. null means the fictional sample.
+  const [uploaded, setUploaded] = useState<UploadedDataset | null>(() => {
     try {
-      const saved = localStorage.getItem('enterprise_custom_dataset');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.customers && parsed.customers.length > 0) return parsed.customers;
-      }
-    } catch (_) {}
-    return RAW_CUSTOMERS;
+      localStorage.removeItem('enterprise_custom_dataset'); // older format, could hold invented values
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    } catch {
+      return null;
+    }
   });
-
-  const [contracts, setContracts] = useState<Contract[]>(() => {
-    try {
-      const saved = localStorage.getItem('enterprise_custom_dataset');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.contracts) return parsed.contracts;
-      }
-    } catch (_) {}
-    return RAW_CONTRACTS;
-  });
-
-  const [tickets, setTickets] = useState<SupportTicket[]>(() => {
-    try {
-      const saved = localStorage.getItem('enterprise_custom_dataset');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.tickets) return parsed.tickets;
-      }
-    } catch (_) {}
-    return RAW_TICKETS;
-  });
-
-  const [usage, setUsage] = useState<UsageEvent[]>(() => {
-    try {
-      const saved = localStorage.getItem('enterprise_custom_dataset');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.usage) return parsed.usage;
-      }
-    } catch (_) {}
-    return RAW_USAGE;
-  });
-
-  const [accountManagers, setAccountManagers] = useState<AccountManager[]>(() => {
-    try {
-      const saved = localStorage.getItem('enterprise_custom_dataset');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.accountManagers) return parsed.accountManagers;
-      }
-    } catch (_) {}
-    return RAW_ACCOUNT_MANAGERS;
-  });
-
-  const [isUsingCustomData, setIsUsingCustomData] = useState<boolean>(() => {
-    return localStorage.getItem('enterprise_custom_dataset') !== null;
-  });
+  const { customers, contracts, tickets, usage, accountManagers } = uploaded ?? SAMPLE;
+  const isUsingCustomData = uploaded !== null;
+  const asOf = useMemo(() => (isUsingCustomData ? startOfToday() : REFERENCE_DATE), [isUsingCustomData]);
 
   // Start the in-browser Python engine early so it is warm by the time a
   // visitor opens one of the advanced screens.
@@ -123,7 +88,7 @@ export const App: React.FC = () => {
   }, [contracts]);
 
   // Compute live assessments dynamically (<1ms)
-  const assessments: CustomerAssessment[] = useMemo(() => {
+  const scoreWith = useCallback((rules: PolicyParameters): CustomerAssessment[] => {
     return customers.map((cust) => {
       const am = amMap.get(cust.account_manager_id);
       const contract = contractMap.get(cust.customer_id) || null;
@@ -136,9 +101,15 @@ export const App: React.FC = () => {
         account_manager_email: am?.email,
       };
 
-      return evaluateCustomerRisk(customerWithAm, contract, custUsage, custTickets, policy);
+      return evaluateCustomerRisk(customerWithAm, contract, custUsage, custTickets, rules, undefined, asOf);
     });
-  }, [customers, contracts, usage, tickets, policy, amMap, contractMap]);
+  }, [customers, usage, tickets, amMap, contractMap, asOf]);
+  const assessments = useMemo(() => scoreWith(policy), [scoreWith, policy]);
+
+  const project = useCallback(
+    (plan: Plan) => applyPlan(assessments, usage, tickets, policy, plan, asOf),
+    [assessments, usage, tickets, policy, asOf],
+  );
 
   // Aggregate Portfolio Stats
   const totalArr = useMemo(() => {
@@ -167,30 +138,31 @@ export const App: React.FC = () => {
     setSelectedCustomerIdForSpecialized(id);
   };
 
-  const handleImportData = (dataset: UploadedDataset, datasetName: string) => {
-    setCustomers(dataset.customers);
-    setContracts(dataset.contracts);
-    setTickets(dataset.tickets);
-    setUsage(dataset.usage);
-    setAccountManagers(dataset.accountManagers);
-    setIsUsingCustomData(true);
+  const clearSelection = () => {
+    setSelectedCustomerForDrawer(null);
+    setSelectedCustomerForScenario(null);
+  };
+
+  const handleImportData = (dataset: UploadedDataset) => {
+    setUploaded(dataset);
+    clearSelection();
+    setCurrentTab('COCKPIT');
+    const n = dataset.customers.length;
     try {
-      localStorage.setItem('enterprise_custom_dataset', JSON.stringify(dataset));
-    } catch (_) {}
-    toast.success(`Loaded "${datasetName}" (${dataset.customers.length} accounts) into Enterprise Simulator!`);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dataset));
+      toast.success(`Scored ${n} account${n === 1 ? '' : 's'} as of today.`);
+    } catch {
+      toast.warning(`Scored ${n} accounts, but this browser could not save them. They will be gone after a refresh.`);
+    }
   };
 
   const handleResetToDemo = () => {
-    setCustomers(RAW_CUSTOMERS);
-    setContracts(RAW_CONTRACTS);
-    setTickets(RAW_TICKETS);
-    setUsage(RAW_USAGE);
-    setAccountManagers(RAW_ACCOUNT_MANAGERS);
-    setIsUsingCustomData(false);
+    setUploaded(null);
+    clearSelection();
     try {
-      localStorage.removeItem('enterprise_custom_dataset');
-    } catch (_) {}
-    toast.info('Restored 30 benchmark demo accounts.');
+      localStorage.removeItem(STORAGE_KEY);
+    } catch { /* storage unavailable */ }
+    toast.info('Back to the sample accounts. Your upload was removed from this browser.');
   };
 
   // The Python engine holds the built-in sample dataset. Uploaded data is
@@ -218,6 +190,11 @@ export const App: React.FC = () => {
 
       {/* Main Spatial Stage */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12">
+        <p className="mb-4 mt-2 px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 text-xs text-center">
+          {isUsingCustomData
+            ? 'Your accounts, scored as of today. They stay in this browser.'
+            : 'Sample data: 30 made-up companies, frozen on 28 August 2026. No real customers.'}
+        </p>
         {isUsingCustomData && isEngineTab && (
           <div className="mb-4 p-3 rounded-xl border border-sky-200 bg-sky-50 text-sky-950 text-xs">
             You have uploaded your own accounts. This screen runs the Python engine on the built-in 30-account sample dataset;
@@ -226,6 +203,7 @@ export const App: React.FC = () => {
         )}
         {currentTab === 'LANDING' && (
           <SimulatorLandingPage
+            key={String(isUsingCustomData)}
             assessments={assessments}
             onNavigateTab={setCurrentTab}
             onStartScenario={handleStartScenarioWithCustomer}
@@ -234,11 +212,15 @@ export const App: React.FC = () => {
             highRiskCount={highRiskCount}
             onOpenUpload={() => setIsUploadOpen(true)}
             isUsingCustomData={isUsingCustomData}
+            project={project}
+            policy={policy}
           />
         )}
 
         {currentTab === 'COCKPIT' && (
           <AppleCockpitView
+            policy={policy}
+            asOf={asOf}
             assessments={assessments}
             onSelectCustomer={setSelectedCustomerForDrawer}
             onNavigateTab={setCurrentTab}
@@ -248,6 +230,8 @@ export const App: React.FC = () => {
 
         {currentTab === 'PORTFOLIO' && (
           <ApplePortfolioView
+            key={String(isUsingCustomData)}
+            project={project}
             assessments={assessments}
             onSelectCustomer={setSelectedCustomerForDrawer}
             onStartScenario={handleStartScenarioWithCustomer}
@@ -256,11 +240,14 @@ export const App: React.FC = () => {
 
         {currentTab === 'SCENARIO_LAB' && (
           <AppleScenarioLab
+            key={String(isUsingCustomData)}
+            asOf={asOf}
             assessments={assessments}
             policy={policy}
             allUsage={usage}
             allTickets={tickets}
             initialSelectedCustomer={selectedCustomerForScenario}
+            onRecordPlan={(plan) => governance.record('plan', plan)}
           />
         )}
 
@@ -304,9 +291,8 @@ export const App: React.FC = () => {
 
         {currentTab === 'GOVERNANCE' && (
           <ApplePolicyView
-            policy={policy}
-            onUpdatePolicy={setPolicy}
-            onResetPolicy={() => setPolicy(DEFAULT_POLICY)}
+            governance={governance}
+            scoreWith={scoreWith}
             assessments={assessments}
           />
         )}

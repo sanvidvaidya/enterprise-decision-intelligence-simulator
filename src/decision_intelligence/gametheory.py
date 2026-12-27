@@ -9,9 +9,10 @@ Competitive Vulnerability Index (CVI) scoring.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from enum import Enum
+from itertools import product
 import math
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -74,6 +75,33 @@ DEFAULT_COMPETITORS: List[CompetitorProfile] = [
 ]
 
 
+@dataclass(frozen=True)
+class MarketAssumptions:
+    """Hand-written guesses, not market data. Shares are fractions of contract value."""
+
+    loss_at_full_vulnerability: float = 0.60  # share lost, before a rival's reach, at vulnerability 100
+    price_increase: float = 0.15
+    price_increase_extra_loss: float = 0.15   # added loss among vulnerable accounts
+    price_sensitivity: float = 0.60           # secure accounts lost per unit of price rise
+    discount: float = 0.10
+    discount_effect: float = 0.45             # share of losses a discount prevents
+    white_glove_cost: float = 0.14            # delivery cost, as a share of vulnerable contracts
+    white_glove_effect: float = 0.60          # share of losses hands-on support prevents
+
+
+UNCERTAIN_ASSUMPTIONS = (
+    "loss_at_full_vulnerability", "price_sensitivity", "discount_effect", "white_glove_cost", "white_glove_effect",
+)
+
+# reach among vulnerable accounts, campaign cost as a share of them, pays a switching subsidy
+RIVAL_MOVES = {
+    CompetitorCounterMove.PASSIVE_HOLD: (0.20, 0.00, False),
+    CompetitorCounterMove.AGGRESSIVE_UNDERCUT: (0.75, 0.10, True),
+    CompetitorCounterMove.FEATURE_MATCH_BUNDLE: (0.45, 0.15, False),
+    CompetitorCounterMove.TARGETED_ACCOUNT_POACH: (0.70, 0.30, False),
+}
+
+
 @dataclass
 class AccountVulnerability:
     customer_id: str
@@ -113,6 +141,7 @@ class EquilibriumResult:
     nash_equilibrium: Dict[str, Any]
     naive_vs_game_theoretic_comparison: Dict[str, Any]
     high_risk_poaching_targets: List[Dict[str, Any]]
+    sensitivity: Dict[str, Any] = field(default_factory=dict)
 
 
 class GameTheoreticSimulator:
@@ -287,79 +316,95 @@ class GameTheoreticSimulator:
         )
 
     def evaluate_payoff_matrix(
-        self, baseline_acv: float, vulnerable_acv: float, avg_cvi: float
+        self,
+        baseline_acv: float,
+        vulnerable_acv: float,
+        avg_cvi: float,
+        assumptions: Optional[MarketAssumptions] = None,
     ) -> List[StrategyPayoff]:
         """
-        Evaluate full 4x4 strategic interaction payoff matrix:
-        (Vendor Strategies x Competitor Counter-Moves).
+        Score every pair of moves (4 vendor strategies x 4 rival replies) over
+        one renewal cycle. ``avg_cvi`` is the average vulnerability of the
+        vulnerable accounts. Every number comes from ``MarketAssumptions`` or
+        the competitor profiles, so changing either changes the result.
         """
+        a = assumptions or MarketAssumptions()
+        base = max(1.0, baseline_acv)
+        vulnerable = min(max(0.0, vulnerable_acv), base)
+        secure = base - vulnerable
+        rivals = self.competitors or DEFAULT_COMPETITORS
+        effectiveness = sum(c.poaching_effectiveness for c in rivals) / len(rivals)
+        aggressiveness = sum(c.aggressiveness for c in rivals) / len(rivals)
+        subsidy = max(c.migration_subsidy_pct for c in rivals)
+        inherent_loss = a.loss_at_full_vulnerability * min(1.0, max(0.0, avg_cvi / 100.0))
+
         payoffs: List[StrategyPayoff] = []
-
-        # Parameters
-        vuln_ratio = min(1.0, vulnerable_acv / max(1.0, baseline_acv))
-
         for v_strat in VendorStrategy:
+            price_all, price_vulnerable, program_cost, secure_loss = 1.0, 1.0, 0.0, 0.0
+            loss = inherent_loss
+            if v_strat == VendorStrategy.PRICE_INCREASE:
+                price_all = 1.0 + a.price_increase
+                loss = inherent_loss + a.price_increase_extra_loss
+                secure_loss = a.price_increase * a.price_sensitivity
+            elif v_strat == VendorStrategy.DEFENSIVE_DISCOUNT:
+                price_vulnerable = 1.0 - a.discount
+                loss = inherent_loss * (1.0 - a.discount_effect)
+            elif v_strat == VendorStrategy.WHITE_GLOVE_EXPANSION:
+                program_cost = a.white_glove_cost * vulnerable
+                loss = inherent_loss * (1.0 - a.white_glove_effect)
+
             for c_move in CompetitorCounterMove:
-                # Base parameters
-                base_retention = 0.92
-                price_multiplier = 1.0
+                reach, campaign_cost, discount_offered = RIVAL_MOVES[c_move]
+                # A rival that competes on price wins more accounts from a vendor who just raised it.
+                if c_move == CompetitorCounterMove.AGGRESSIVE_UNDERCUT and v_strat == VendorStrategy.PRICE_INCREASE:
+                    reach *= 1.5
+                lost_vulnerable = vulnerable * min(1.0, loss * reach * effectiveness)
+                lost_secure = secure * secure_loss
+                lost = lost_vulnerable + lost_secure
+                realized = (
+                    (vulnerable - lost_vulnerable) * price_vulnerable + (secure - lost_secure)
+                ) * price_all - program_cost
 
-                if v_strat == VendorStrategy.HOLD_BASELINE:
-                    price_multiplier = 1.0
-                    loss_prob = 0.08
-                elif v_strat == VendorStrategy.PRICE_INCREASE:
-                    price_multiplier = 1.15  # +15% expansion
-                    # Higher vulnerability to poaching if price raised
-                    loss_prob = 0.14 + (avg_cvi / 250.0)
-                elif v_strat == VendorStrategy.DEFENSIVE_DISCOUNT:
-                    price_multiplier = 0.90  # -10% discount
-                    loss_prob = 0.04
-                elif v_strat == VendorStrategy.WHITE_GLOVE_EXPANSION:
-                    price_multiplier = 1.05
-                    loss_prob = 0.05
-
-                # Competitor reaction effect
-                if c_move == CompetitorCounterMove.PASSIVE_HOLD:
-                    poached_acv_factor = 0.20
-                    competitor_cost = 0.0
-                elif c_move == CompetitorCounterMove.AGGRESSIVE_UNDERCUT:
-                    # Competitor offers 40% subsidy
-                    poached_acv_factor = 0.65 if v_strat == VendorStrategy.PRICE_INCREASE else 0.40
-                    competitor_cost = 0.15
-                elif c_move == CompetitorCounterMove.FEATURE_MATCH_BUNDLE:
-                    poached_acv_factor = 0.45
-                    competitor_cost = 0.10
-                elif c_move == CompetitorCounterMove.TARGETED_ACCOUNT_POACH:
-                    # Poachers laser focus on vulnerable accounts
-                    poached_acv_factor = 0.80 if avg_cvi > 50 else 0.50
-                    competitor_cost = 0.12
-
-                # Calculate outcomes
-                actual_lost_acv = vulnerable_acv * loss_prob * poached_acv_factor
-                retained_acv = max(0.0, baseline_acv - actual_lost_acv)
-                realized_acv = retained_acv * price_multiplier
-
-                nrr = round((realized_acv / max(1.0, baseline_acv)) * 100.0, 1)
-                churn_pct = round((actual_lost_acv / max(1.0, baseline_acv)) * 100.0, 1)
-
-                # Payoff utilities
-                vendor_utility = (realized_acv / baseline_acv) * 100.0 - (churn_pct * 1.5)
-                comp_utility = (actual_lost_acv / baseline_acv) * 100.0 - competitor_cost
+                # Rivals keep what they win minus the discount they gave, and pay for the
+                # campaign. A more aggressive rival is more willing to spend.
+                kept = lost_vulnerable * (1.0 - (subsidy if discount_offered else 0.0))
+                rival_cost = campaign_cost * vulnerable * (1.0 - aggressiveness)
 
                 payoffs.append(
                     StrategyPayoff(
                         vendor_strategy=v_strat,
                         competitor_counter_move=c_move,
-                        projected_nrr_pct=nrr,
-                        projected_gross_churn_pct=churn_pct,
-                        retained_acv=round(retained_acv, 2),
-                        lost_acv_to_competitors=round(actual_lost_acv, 2),
-                        vendor_payoff_score=round(vendor_utility, 2),
-                        competitor_payoff_score=round(comp_utility, 2),
+                        projected_nrr_pct=round(realized / base * 100.0, 1),
+                        projected_gross_churn_pct=round(lost / base * 100.0, 1),
+                        retained_acv=round(base - lost, 2),
+                        lost_acv_to_competitors=round(lost_vulnerable, 2),
+                        vendor_payoff_score=round(realized / base * 100.0, 3),
+                        competitor_payoff_score=round((kept - rival_cost) / base * 100.0, 3),
                     )
                 )
-
         return payoffs
+
+    def strategy_sensitivity(
+        self, baseline_acv: float, vulnerable_acv: float, avg_cvi: float
+    ) -> Dict[str, Any]:
+        """
+        Re-solve the game with each uncertain assumption at half, as written and
+        one and a half times. Shows how far the answer depends on guesses.
+        """
+        wins = {v.value: 0 for v in VendorStrategy}
+        base = MarketAssumptions()
+        for scales in product((0.5, 1.0, 1.5), repeat=len(UNCERTAIN_ASSUMPTIONS)):
+            varied = replace(
+                base,
+                **{name: min(1.0, getattr(base, name) * k) for name, k in zip(UNCERTAIN_ASSUMPTIONS, scales)},
+            )
+            payoffs = self.evaluate_payoff_matrix(baseline_acv, vulnerable_acv, avg_cvi, varied)
+            wins[self.solve_nash_equilibrium(payoffs)["optimal_vendor_strategy"]] += 1
+        total = sum(wins.values())
+        return {
+            "scenarios": total,
+            "share_pct": {k: round(100.0 * n / total, 1) for k, n in wins.items()},
+        }
 
     def solve_nash_equilibrium(self, payoffs: List[StrategyPayoff]) -> Dict[str, Any]:
         """
@@ -444,7 +489,7 @@ class GameTheoreticSimulator:
         total_acv = sum(v.acv for v in vulnerabilities)
         vulnerable_accounts = [v for v in vulnerabilities if v.vulnerability_tier in ("CRITICAL", "HIGH")]
         vulnerable_acv = sum(v.acv for v in vulnerable_accounts)
-        avg_cvi = sum(v.cvi_score for v in vulnerabilities) / max(1, len(vulnerabilities))
+        avg_cvi = sum(v.cvi_score * v.acv for v in vulnerable_accounts) / max(1.0, vulnerable_acv)
 
         cvi_dist = {
             "CRITICAL": sum(1 for v in vulnerabilities if v.vulnerability_tier == "CRITICAL"),
@@ -487,7 +532,7 @@ class GameTheoreticSimulator:
                 "Static planning assumes zero rival reaction to pricing moves. "
                 "If prices are hiked unilaterally, rival migration subsidies spike churn to "
                 f"{price_hike_undercut.projected_gross_churn_pct}%, creating a {unmodeled_churn_gap}% blindspot. "
-                f"The minimax Nash equilibrium identifies '{nash['optimal_vendor_strategy']}' as the vendor's best response once rival reactions are priced in."
+                f"Under these assumptions '{nash['optimal_vendor_strategy']}' is the vendor's best move once a rival's reply is priced in."
             ),
         }
 
@@ -530,4 +575,5 @@ class GameTheoreticSimulator:
             nash_equilibrium=nash,
             naive_vs_game_theoretic_comparison=comparison,
             high_risk_poaching_targets=targets_export,
+            sensitivity=self.strategy_sensitivity(total_acv, vulnerable_acv, avg_cvi),
         )

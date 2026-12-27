@@ -4,19 +4,12 @@ import { CustomerAssessment } from '../../types/simulator';
 
 export type AstrolabePreset = 'PERSPECTIVE' | 'RADAR' | 'DANGER_ZONE';
 
-export interface PlaybookManeuvers {
-  execSponsor: boolean;    // +15%
-  architect: boolean;      // +25%
-  discount: boolean;       // +20%
-  featureFreeze: boolean;  // +20%
-}
-
 interface Enterprise3DOrbitCanvasProps {
   assessments: CustomerAssessment[];
   selectedCustomerId?: string;
   onSelectCustomer: (assessment: CustomerAssessment) => void;
-  playbookIntensity: number; // 0 - 100
-  maneuvers?: PlaybookManeuvers;
+  /** The same accounts re-scored under the current plan. Rings follow these risk levels. */
+  projected?: CustomerAssessment[];
   astrolabePreset?: AstrolabePreset;
   onPresetChange?: (preset: AstrolabePreset) => void;
   className?: string;
@@ -26,8 +19,7 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
   assessments,
   selectedCustomerId,
   onSelectCustomer,
-  playbookIntensity,
-  maneuvers = { execSponsor: false, architect: false, discount: false, featureFreeze: false },
+  projected,
   astrolabePreset = 'PERSPECTIVE',
   onPresetChange,
   className = '',
@@ -37,17 +29,10 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
 
   // HUD & Telemetry
   const [hoveredAssessment, setHoveredAssessment] = useState<CustomerAssessment | null>(null);
-  const [fps, setFps] = useState<number>(60);
-  const [orbitStats, setOrbitStats] = useState<{ yaw: number; pitch: number; zoom: number }>({ yaw: 35, pitch: 30, zoom: 36 });
 
-  // Calculate cumulative intervention boost (0 - 100%)
-  const maneuverBoost = 
-    (maneuvers.execSponsor ? 15 : 0) +
-    (maneuvers.architect ? 25 : 0) +
-    (maneuvers.discount ? 20 : 0) +
-    (maneuvers.featureFreeze ? 20 : 0);
-
-  const totalIntervention = Math.min(100, Math.round(playbookIntensity + maneuverBoost * (1 - playbookIntensity / 100)));
+  // Kept in a ref so moving a slider glides the dots instead of rebuilding the scene.
+  const levels = useRef(new Map<string, CustomerAssessment['risk_level']>());
+  levels.current = new Map((projected ?? assessments).map((a) => [a.customer.customer_id, a.risk_level]));
 
   // Internal Three.js refs
   const threeRef = useRef<{
@@ -261,9 +246,9 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
     }>();
 
     // Group assessments by risk tier so accounts lock cleanly to their respective orbit line
-    const lowRiskAccounts = assessments.filter((a) => a.risk_level === 'Low' || a.risk_score < 35);
+    const lowRiskAccounts = assessments.filter((a) => a.risk_level === 'Low');
     const medRiskAccounts = assessments.filter(
-      (a) => (a.risk_level === 'Medium' || (a.risk_score >= 35 && a.risk_score <= 50)) && !lowRiskAccounts.includes(a)
+      (a) => a.risk_level === 'Medium'
     );
     const highRiskAccounts = assessments.filter(
       (a) => !lowRiskAccounts.includes(a) && !medRiskAccounts.includes(a)
@@ -459,8 +444,6 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
     };
 
     // 9. Kinetic Render Loop with Spring Physics
-    let frameCount = 0;
-    let fpsTimer = performance.now();
     let startTime = performance.now();
     let lastFrameTime = performance.now();
 
@@ -469,14 +452,6 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
       const delta = Math.min((now - lastFrameTime) / 1000, 0.1);
       lastFrameTime = now;
       const time = (now - startTime) / 1000;
-
-      // FPS counter
-      frameCount++;
-      if (now - fpsTimer >= 1000) {
-        setFps(frameCount);
-        frameCount = 0;
-        fpsTimer = now;
-      }
 
       // Smooth Camera Spring Easing
       targetCamPos.set(
@@ -488,12 +463,6 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
       currentLookAt.lerp(targetLookAt, 0.08);
       camera.lookAt(currentLookAt);
 
-      // Update telemetry
-      const yawDeg = Math.round((sphericalCoords.theta * 180) / Math.PI) % 360;
-      const pitchDeg = Math.round((sphericalCoords.phi * 180) / Math.PI);
-      const zoomVal = Math.round(sphericalCoords.radius);
-      setOrbitStats({ yaw: yawDeg, pitch: pitchDeg, zoom: zoomVal });
-
       // Rotate Singularity & Accretion Ring
       singularityMesh.rotation.y += delta * 0.4;
       accretionRing.rotation.z += delta * 0.6;
@@ -503,34 +472,8 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
       accountNodes.forEach((node) => {
         node.angle += node.speed;
 
-        // Baseline orbit tracks:
-        // High Risk starts locked on R_DANGER (8.0)
-        // Medium Risk starts locked on R_WATCHLIST (16.0)
-        // Low Risk starts locked on R_SAFE (24.0)
-        let targetRadius = node.baseRadius;
-
-        if (node.assessment.risk_level === 'High' || node.assessment.risk_score > 50) {
-          if (totalIntervention >= 65) {
-            targetRadius = R_SAFE; // Rescued cleanly onto Outer Gold Orbit line (24.0)
-          } else if (totalIntervention >= 30) {
-            targetRadius = R_WATCHLIST; // Stabilized cleanly onto Mid Watchlist Brass line (16.0)
-          } else if (totalIntervention > 0) {
-            // Smooth transitional negative gravity pull between tracks
-            targetRadius = R_DANGER + (totalIntervention / 30) * (R_WATCHLIST - R_DANGER);
-          } else {
-            targetRadius = R_DANGER; // Exactly on Event Horizon Ruby line (8.0)
-          }
-        } else if (node.assessment.risk_level === 'Medium' || (node.assessment.risk_score > 35 && node.assessment.risk_score <= 50)) {
-          if (totalIntervention >= 45) {
-            targetRadius = R_SAFE; // Rescued cleanly onto Outer Gold Orbit line (24.0)
-          } else if (totalIntervention > 0) {
-            targetRadius = R_WATCHLIST + (totalIntervention / 45) * (R_SAFE - R_WATCHLIST);
-          } else {
-            targetRadius = R_WATCHLIST; // Exactly on Mid Watchlist Brass line (16.0)
-          }
-        } else {
-          targetRadius = R_SAFE; // Exactly on Outer Gold Orbit line (24.0)
-        }
+        const level = levels.current.get(node.assessment.customer.customer_id) ?? node.assessment.risk_level;
+        const targetRadius = level === 'High' ? R_DANGER : level === 'Medium' ? R_WATCHLIST : R_SAFE;
 
         // Spring interpolation for smooth physical tractor-beam pull
         node.currentRadius = THREE.MathUtils.lerp(node.currentRadius, targetRadius, 0.05);
@@ -621,27 +564,12 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
       });
       renderer.dispose();
     };
-  }, [assessments, selectedCustomerId, onSelectCustomer, onPresetChange, totalIntervention]);
+  }, [assessments, selectedCustomerId, onSelectCustomer, onPresetChange]);
 
   return (
     <div ref={containerRef} className={`relative w-full h-[540px] bg-[#1c1917] rounded-3xl overflow-hidden border border-[#d6c8ad]/60 shadow-2xl ${className}`}>
       {/* 3D Canvas */}
       <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing select-none" />
-
-      {/* Top Left: Luxury Astrolabe Telemetry Badge */}
-      <div className="absolute top-4 left-4 flex items-center gap-2 pointer-events-none font-mono text-[11px]">
-        <div className="px-3 py-1.5 rounded-full bg-[#292524]/90 border border-amber-900/60 text-amber-200 flex items-center gap-2 backdrop-blur-md shadow-lg">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span className="font-bold tracking-wider uppercase text-amber-400">DECISION ORBIT ASTROLABE</span>
-          <span className="text-stone-600">|</span>
-          <span>YAW: {orbitStats.yaw}°</span>
-          <span>PITCH: {orbitStats.pitch}°</span>
-          <span>DIST: {orbitStats.zoom}m</span>
-        </div>
-        <div className="px-2.5 py-1.5 rounded-full bg-[#292524]/90 border border-emerald-900/60 text-emerald-400 font-bold backdrop-blur-md">
-          {fps} FPS
-        </div>
-      </div>
 
       {/* Top Right: Astrolabe Camera Presets */}
       <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-[#292524]/90 border border-amber-900/60 p-1 rounded-2xl backdrop-blur-md shadow-lg">
@@ -656,7 +584,7 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
               : 'text-stone-400 hover:text-white hover:bg-stone-800'
           }`}
         >
-          Perspective 3D
+          Angled view
         </button>
         <button
           onClick={() => {
@@ -669,7 +597,7 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
               : 'text-stone-400 hover:text-white hover:bg-stone-800'
           }`}
         >
-          Executive Radar
+          From above
         </button>
         <button
           onClick={() => {
@@ -682,7 +610,7 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
               : 'text-stone-400 hover:text-white hover:bg-stone-800'
           }`}
         >
-          Danger Zone
+          High risk close-up
         </button>
       </div>
 
@@ -709,30 +637,25 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
 
           <div className="grid grid-cols-2 gap-3 text-stone-300 font-mono text-[11px]">
             <div>
-              <div className="text-[10px] text-stone-500 uppercase">Annual Revenue</div>
+              <div className="text-[10px] text-stone-500 uppercase">Contract value</div>
               <div className="font-bold text-white text-xs">
-                ${(hoveredAssessment.contract?.annual_contract_value || 0).toLocaleString()} ARR
+                ${(hoveredAssessment.contract?.annual_contract_value || 0).toLocaleString()} a year
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-stone-500 uppercase">Health Score</div>
-              <div className={`font-bold text-xs ${
-                (100 - hoveredAssessment.risk_score) >= 70 ? 'text-emerald-400' :
-                (100 - hoveredAssessment.risk_score) >= 50 ? 'text-amber-400' : 'text-rose-400'
-              }`}>
-                {Math.max(10, 100 - hoveredAssessment.risk_score)}/100
-              </div>
+              <div className="text-[10px] text-stone-500 uppercase">Risk score</div>
+              <div className="font-bold text-xs text-white">{hoveredAssessment.risk_score}/100</div>
             </div>
           </div>
 
           {hoveredAssessment.factors && hoveredAssessment.factors.length > 0 && (
             <div className="text-[11px] text-rose-300 bg-rose-950/40 p-2 rounded-lg border border-rose-900/40 font-mono">
-              ⚠️ Trigger: {hoveredAssessment.factors[0].name} ({hoveredAssessment.factors[0].points} pts)
+              Top reason: {hoveredAssessment.factors[0].name} ({hoveredAssessment.factors[0].points} pts)
             </div>
           )}
 
           <div className="text-[10px] text-amber-400 font-mono pt-1 flex items-center justify-between">
-            <span>Click to select account in scenario lab</span>
+            <span>Click to select this account</span>
             <span>→</span>
           </div>
         </div>
@@ -742,17 +665,17 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
       <div className="absolute bottom-4 right-4 flex items-center gap-3 p-2.5 rounded-2xl bg-[#292524]/90 border border-stone-800 text-[10px] font-mono text-stone-300 backdrop-blur-md shadow-lg pointer-events-none">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-          <span>Safe Orbit (R&gt;18)</span>
+          <span>Low risk (outer)</span>
         </div>
         <div className="w-px h-3 bg-stone-700" />
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-          <span>Watchlist (12-18)</span>
+          <span>Medium (middle)</span>
         </div>
         <div className="w-px h-3 bg-stone-700" />
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-          <span>Event Horizon (R&lt;12)</span>
+          <span>High risk (inner)</span>
         </div>
       </div>
     </div>

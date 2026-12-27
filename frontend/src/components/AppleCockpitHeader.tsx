@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Sparkles,
   LayoutDashboard,
@@ -47,19 +47,25 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
     { id: 'COCKPIT', label: 'Cockpit', icon: LayoutDashboard },
     { id: 'PORTFOLIO', label: 'Portfolio', icon: Users },
     { id: 'SCENARIO_LAB', label: 'Scenario Lab', icon: Sliders },
-    { id: 'CAUSAL_GRAPH', label: 'Causal DAG', icon: Network },
+    { id: 'CAUSAL_GRAPH', label: 'Causes', icon: Network },
     { id: 'TIME_TRAVEL', label: 'Event Replay', icon: Clock },
     { id: 'GAME_THEORY', label: 'Game Theory', icon: Swords },
-    { id: 'DISPATCH_STREAM', label: 'Dispatch Hub', icon: Radio },
-    { id: 'GOVERNANCE', label: 'Governance', icon: Settings },
+    { id: 'DISPATCH_STREAM', label: 'Alerts', icon: Radio },
+    { id: 'GOVERNANCE', label: 'Scoring Rules', icon: Settings },
   ];
 
+  const activeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [currentTab]);
+
   return (
-    <div className="fixed top-3 inset-x-0 z-50 flex justify-center px-2 pointer-events-none">
-      <div className="pointer-events-auto apple-dynamic-island p-1.5 rounded-full flex items-center gap-1 sm:gap-2 shadow-xl transition-all duration-300 max-w-[98vw] overflow-x-auto scrollbar-none">
+    <header className="fixed top-3 inset-x-0 z-50 flex justify-center px-2 pointer-events-none">
+      <div className="pointer-events-auto apple-dynamic-island p-1.5 rounded-full flex items-center gap-1 sm:gap-2 shadow-xl transition-all duration-300 max-w-[98vw]">
         {/* Brand Logo */}
         <button
           onClick={() => onSelectTab('LANDING')}
+          aria-label="Enterprise Decision Simulator, overview"
           className="flex items-center gap-2 pl-2 pr-1.5 py-1 text-left cursor-pointer hover:opacity-90 transition-opacity flex-shrink-0"
         >
           <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-600 to-orange-600 flex items-center justify-center text-white text-xs shadow-sm font-bold">
@@ -73,13 +79,15 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
         <div className="h-4 w-px bg-[#ded2ba] hidden sm:block flex-shrink-0" />
 
         {/* Tab Segment Switcher */}
-        <div className="flex items-center bg-[#e4dac4]/80 p-0.5 sm:p-1 rounded-full border border-[#d6c8ad]/50 flex-shrink-0">
+        <nav aria-label="Main" className="flex items-center bg-[#e4dac4]/80 p-0.5 sm:p-1 rounded-full border border-[#d6c8ad]/50 min-w-0 overflow-x-auto scrollbar-none">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = currentTab === tab.id;
             return (
               <button
                 key={tab.id}
+                ref={isActive ? activeRef : undefined}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectTab(tab.id)}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all duration-200 apple-spring-press cursor-pointer flex-shrink-0 ${
                   isActive
@@ -88,11 +96,11 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
                 }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-700' : 'text-[#786c5c]'}`} />
-                <span className="hidden lg:inline">{tab.label}</span>
+                <span className="whitespace-nowrap">{tab.label}</span>
               </button>
             );
           })}
-        </div>
+        </nav>
 
         <div className="h-4 w-px bg-[#ded2ba] hidden sm:block flex-shrink-0" />
 
@@ -103,15 +111,15 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
             <span className="font-bold text-[#2d251e]">${(totalArr / 1000000).toFixed(2)}M</span>
           </div>
 
-          <div className="flex items-center gap-1 bg-[#ece3cf] px-2 py-0.5 rounded-full border border-[#d6c8ad]/60">
+          <div className="hidden 2xl:flex items-center gap-1 bg-[#ece3cf] px-2 py-0.5 rounded-full border border-[#d6c8ad]/60">
             <span className="font-bold text-[#2d251e]">{avgRiskScore}</span>
-            <span className="text-[10px] text-[#8f8270] hidden sm:inline">risk</span>
+            <span className="text-[10px] text-[#8f8270] hidden sm:inline">average score</span>
           </div>
 
           {highRiskCount > 0 && (
-            <div className="hidden sm:flex items-center gap-1 bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200/80 font-bold">
+            <div title={`${highRiskCount} high-risk accounts`} className="hidden 2xl:flex items-center gap-1 bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200/80 font-bold">
               <AlertTriangle className="w-3 h-3 text-rose-600" />
-              <span>{highRiskCount}</span>
+              <span>{highRiskCount} high</span>
             </div>
           )}
 
@@ -120,6 +128,7 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
               onClick={onOpenProof}
               className="flex items-center gap-1 bg-[#ece3cf] hover:bg-[#e3d7bd] px-2 py-0.5 rounded-full border border-[#d6c8ad]/60 text-[#2d251e] cursor-pointer"
               title="See which engine is running and verify it"
+              aria-label={`${engineLabel}. Check the engine`}
             >
               <span className={`w-2 h-2 rounded-full ${engineDot}`} />
               <span className="text-[10px] font-bold hidden 2xl:inline">{engineLabel}</span>
@@ -134,14 +143,15 @@ export const AppleCockpitHeader: React.FC<AppleCockpitHeaderProps> = ({
                   ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
                   : 'bg-gradient-to-r from-amber-700 to-orange-600 hover:opacity-90 text-white'
               }`}
-              title="Upload physical enterprise data (.csv, .json)"
+              title="Try your own accounts (.csv or .json)"
+              aria-label="Try your own accounts"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{isUsingCustomData ? 'Custom' : 'Upload'}</span>
+              <span className="hidden sm:inline">{isUsingCustomData ? 'Your data' : 'Upload'}</span>
             </button>
           )}
         </div>
       </div>
-    </div>
+    </header>
   );
 };

@@ -28,7 +28,15 @@ COMPANIES = [
     "Umber Construction", "Vertex Insurance", "Willow Software", "Xenon Aerospace", "Yellowtail Foods",
     "Zenith Consulting", "Atlas Public Sector", "Beacon Properties", "Cascade Robotics", "Driftwood Apparel",
 ]
-INDUSTRIES = ["Technology", "Healthcare", "Financial Services", "Logistics", "Retail", "Manufacturing"]
+# One industry per company above, in the same order, so names and industries agree.
+INDUSTRIES = [
+    "Technology", "Healthcare", "Financial Services", "Logistics", "Retail",
+    "Manufacturing", "Energy", "Education", "Media", "Healthcare",
+    "Technology", "Food and Beverage", "Travel", "Technology", "Healthcare",
+    "Legal Services", "Logistics", "Telecommunications", "Hospitality", "Retail",
+    "Construction", "Insurance", "Technology", "Aerospace", "Food and Beverage",
+    "Professional Services", "Public Sector", "Real Estate", "Manufacturing", "Retail",
+]
 REGIONS = ["North America", "Europe", "Asia Pacific", "Latin America"]
 CATEGORIES = ["Billing", "Integration", "Performance", "User access", "Reporting"]
 
@@ -72,12 +80,14 @@ def build_extracts() -> dict[str, list[dict[str, object]]]:
         profile = profile_for(index)
         segment = ("Enterprise", "Mid-Market", "SMB")[index % 3]
         seats = {"Enterprise": rng.randint(350, 900), "Mid-Market": rng.randint(80, 260), "SMB": rng.randint(20, 75)}[segment]
-        manager = ACCOUNT_MANAGERS[(index - 1) % len(ACCOUNT_MANAGERS)]
+        # Every fifth company is high risk, so shift the rota by one every five
+        # accounts. Otherwise one manager would own every struggling account.
+        manager = ACCOUNT_MANAGERS[(index - 1 + (index - 1) // 5) % len(ACCOUNT_MANAGERS)]
         region = REGIONS[(index - 1) % len(REGIONS)]
         customers.append({
             "customer_id": customer_id,
             "customer_name": company,
-            "industry": INDUSTRIES[(index - 1) % len(INDUSTRIES)],
+            "industry": INDUSTRIES[index - 1],
             "segment": segment,
             "employee_count": seats * rng.randint(4, 18),
             "region": region,

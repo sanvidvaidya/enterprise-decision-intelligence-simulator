@@ -8,7 +8,11 @@ import {
   PolicyParameters,
 } from '../types/simulator';
 
+/** The fictional sample accounts are frozen at this date. Uploaded accounts use today. */
 export const REFERENCE_DATE = new Date('2026-08-28T00:00:00Z');
+
+export const startOfToday = (now = new Date()): Date =>
+  new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
 
 export function evaluateCustomerRisk(
   customer: Customer & { account_manager_name?: string; account_manager_email?: string },
@@ -20,7 +24,8 @@ export function evaluateCustomerRisk(
     latestActiveUsers?: number;
     resolveCritical?: boolean;
     renewalExtensionDays?: number;
-  }
+  },
+  asOf: Date = REFERENCE_DATE,
 ): CustomerAssessment {
   const factors: RiskFactor[] = [];
   const latestActiveUsers = overrides?.latestActiveUsers;
@@ -33,10 +38,11 @@ export function evaluateCustomerRisk(
   );
 
   // Rule 1 & 2: Usage Decline & Seat Engagement
-  if (sortedUsage.length >= 2) {
+  if (sortedUsage.length >= 1) {
     const latest = sortedUsage[0];
-    const previous = sortedUsage[1];
     const activeUsers = latestActiveUsers !== undefined ? latestActiveUsers : latest.active_users;
+    // With a single month on record there is nothing to compare, so no decline.
+    const previous = sortedUsage[1] ?? { ...latest, active_users: activeUsers };
     const decline = (previous.active_users - activeUsers) / Math.max(previous.active_users, 1);
 
     if (decline >= policy.usage_decline_high_threshold) {
@@ -99,7 +105,7 @@ export function evaluateCustomerRisk(
     const renewalWithExtension = new Date(
       rawRenewal.getTime() + renewalExtensionDays * 24 * 60 * 60 * 1000
     );
-    const diffTime = renewalWithExtension.getTime() - REFERENCE_DATE.getTime();
+    const diffTime = renewalWithExtension.getTime() - asOf.getTime();
     const daysToRenewal = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     let renewalPoints = 0;
@@ -115,7 +121,10 @@ export function evaluateCustomerRisk(
       factors.push({
         name: 'Renewal approaching',
         points: Math.round(renewalPoints),
-        explanation: `Renewal is in ${daysToRenewal} day(s) on ${renewalWithExtension.toISOString().split('T')[0]}.`,
+        explanation:
+          daysToRenewal >= 0
+            ? `Renewal is in ${daysToRenewal} day(s) on ${renewalWithExtension.toISOString().split('T')[0]}.`
+            : `The renewal date passed ${-daysToRenewal} day(s) ago, on ${renewalWithExtension.toISOString().split('T')[0]}.`,
         evidence_record_ids: [contract.contract_id],
         recommended_action: 'Confirm renewal stakeholders, commercial timeline, and success criteria this week.',
       });

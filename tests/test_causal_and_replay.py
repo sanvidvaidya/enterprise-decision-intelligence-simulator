@@ -88,7 +88,7 @@ def memory_db():
 def test_causal_dag_structure_and_acyclicity():
     dag = CausalDAG()
     assert len(dag.nodes) == 9
-    assert len(dag.edges) == 12
+    assert len(dag.edges) == 13
 
     topo = dag.topological_order()
     assert len(topo) == 9
