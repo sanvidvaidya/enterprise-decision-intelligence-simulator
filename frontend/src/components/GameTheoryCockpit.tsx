@@ -67,10 +67,10 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
                 We play {pretty(g.nash_equilibrium.optimal_vendor_strategy)}, rivals answer with {pretty(g.nash_equilibrium.expected_competitor_counter_move)}
               </div>
               <p className="text-sm text-stone-700 mt-1">{g.nash_equilibrium.strategic_rationale}</p>
-              <p className="text-sm text-stone-800 mt-3">
+              {g.sensitivity && <p className="text-sm text-stone-800 mt-3">
                 <b>How sure is this?</b> With the main guesses changed by half in {g.sensitivity.scenarios} combinations, the best move was{' '}
                 {Object.entries(g.sensitivity.share_pct).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${pretty(k)} ${v}%`).join(', ')}.
-              </p>
+              </p>}
               <div className="flex flex-wrap gap-4 mt-3 text-sm font-mono">
                 <span>NRR {g.nash_equilibrium.projected_nrr_pct}%</span>
                 <span>Churn {g.nash_equilibrium.projected_gross_churn_pct}%</span>

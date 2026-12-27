@@ -6,6 +6,7 @@
 import type { EngineRequest, WorkerMessage, EngineManifest } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
+declare const __ENGINE_VERSION__: string;
 
 const ROOT = '/home/pyodide/eds';
 const DB_PATH = `${ROOT}/data/decision_intelligence.db`;
@@ -27,8 +28,8 @@ async function boot() {
 
   post({ type: 'progress', stage: 'Loading engine package' });
   const [zipRes, manifestRes] = await Promise.all([
-    fetch(`${base}engine/engine.zip`),
-    fetch(`${base}engine/manifest.json`),
+    fetch(`${base}engine/engine.zip?v=${__ENGINE_VERSION__}`),
+    fetch(`${base}engine/manifest.json?v=${__ENGINE_VERSION__}`),
   ]);
   if (!zipRes.ok || !manifestRes.ok) throw new Error('Engine bundle not found on this deployment');
   const zip = new Uint8Array(await zipRes.arrayBuffer());

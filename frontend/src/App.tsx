@@ -27,6 +27,7 @@ import { AppleScenarioLab } from './components/AppleScenarioLab';
 import { ApplePolicyView } from './components/ApplePolicyView';
 import { AppleCustomerSheet } from './components/AppleCustomerSheet';
 import { EnterpriseDataUploadModal } from './components/EnterpriseDataUploadModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { CausalExplorer } from './components/CausalExplorer';
 import { TimeTravelReplay } from './components/TimeTravelReplay';
 import { GameTheoryCockpit } from './components/GameTheoryCockpit';
@@ -201,6 +202,7 @@ export const App: React.FC = () => {
             your upload is scored on the Cockpit, Portfolio and Scenario Lab screens.
           </div>
         )}
+        <ErrorBoundary key={currentTab}>
         {currentTab === 'LANDING' && (
           <SimulatorLandingPage
             key={String(isUsingCustomData)}
@@ -296,6 +298,7 @@ export const App: React.FC = () => {
             assessments={assessments}
           />
         )}
+        </ErrorBoundary>
       </main>
 
       <EngineProofPanel open={isProofOpen} onClose={() => setIsProofOpen(false)} />
