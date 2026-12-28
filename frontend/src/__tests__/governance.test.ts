@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { append, approve, checkProposal, createIdentity, decode, encode, firstBroken, problemWith, propose, type LogEntry } from '../lib/governance';
+import { append, approve, checkProposal, createIdentity, decode, encode, firstBroken, firstInvalid, problemWith, propose, rulesIn, type LogEntry } from '../lib/governance';
 import { DEFAULT_POLICY } from '../data/simulatorData';
 
 const next = { ...DEFAULT_POLICY, high_risk_threshold: 60 };
@@ -31,6 +31,13 @@ describe('two-person approval', () => {
     expect(await problemWith(c, DEFAULT_POLICY, [c.proposal.id])).toMatch(/already/);
     expect(await problemWith(c, next, [])).toMatch(/changed since/);
   });
+  it('refuses rules outside the allowed limits, even with two signatures', async () => {
+    const [a, b] = await people();
+    for (const bad of [{ high_risk_threshold: -5 }, { medium_risk_threshold: 80 }, { critical_support_points: 1e9 }, { renewal_near_days: 1.5 }]) {
+      const c = await approve(b, await propose(a, DEFAULT_POLICY, { ...DEFAULT_POLICY, ...bad }, 'x'));
+      expect(await problemWith(c, DEFAULT_POLICY, [])).toMatch(/allowed limits/);
+    }
+  });
   it('explains a broken code', () => expect(() => decode('nope')).toThrow(/complete approval code/));
 });
 
@@ -42,6 +49,23 @@ describe('change log', () => {
   };
   it('is intact when untouched, including after saving and loading', async () => {
     expect(await firstBroken(JSON.parse(JSON.stringify(await build())))).toBeNull();
+  });
+  it('loads a log of approved changes and plans, and names a rule change that was never signed', async () => {
+    const [a, b] = await people();
+    const second = { ...next, critical_support_points: 40 };
+    let log = await append([], 'rules', await approve(b, await propose(a, DEFAULT_POLICY, next, 'x')));
+    log = await append(log, 'plan', { account: 'Acme', change: 'y' });
+    log = await append(log, 'rules', await approve(a, await propose(b, next, second, 'z')));
+    log = JSON.parse(JSON.stringify(log));
+    expect(await firstInvalid(log)).toBeNull();
+    expect(rulesIn(log)).toEqual(second);
+
+    const forged = { proposal: { id: '1', from: second, to: DEFAULT_POLICY, reason: '', proposedBy: { name: 'A', key: { x: '1' }, at: '', sig: '' } }, approvedBy: { name: 'B', key: { x: '2' }, at: '', sig: '' } };
+    for (const data of [forged, {}, log[0].data]) {
+      const altered = await append(log, 'rules', data);
+      expect(await firstBroken(altered)).toBeNull();
+      expect(await firstInvalid(altered)).toBe(4);
+    }
   });
   it('finds an edited, removed or reordered entry', async () => {
     const log = await build();

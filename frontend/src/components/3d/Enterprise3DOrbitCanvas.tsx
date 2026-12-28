@@ -639,7 +639,7 @@ export const Enterprise3DOrbitCanvas: React.FC<Enterprise3DOrbitCanvasProps> = (
             <div>
               <div className="text-[10px] text-stone-500 uppercase">Contract value</div>
               <div className="font-bold text-white text-xs">
-                ${(hoveredAssessment.contract?.annual_contract_value || 0).toLocaleString()} a year
+                ${(hoveredAssessment.contract?.annual_contract_value || 0).toLocaleString('en-US')} a year
               </div>
             </div>
             <div>

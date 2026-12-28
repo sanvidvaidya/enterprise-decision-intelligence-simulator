@@ -17,7 +17,7 @@ import {
   RAW_USAGE,
 } from './data/simulatorData';
 import { evaluateCustomerRisk, REFERENCE_DATE, startOfToday } from './lib/riskEngine';
-import { applyPlan, type Plan } from './lib/scenario';
+import { applyPlan, byCustomer, type Plan } from './lib/scenario';
 import type { UploadedDataset } from './lib/importAccounts';
 import { AppleCockpitHeader } from './components/AppleCockpitHeader';
 import { SimulatorLandingPage } from './components/SimulatorLandingPage';
@@ -88,13 +88,15 @@ export const App: React.FC = () => {
     return new Map(contracts.map((c) => [c.customer_id, c]));
   }, [contracts]);
 
-  // Compute live assessments dynamically (<1ms)
+  const usageMap = useMemo(() => byCustomer(usage), [usage]);
+  const ticketMap = useMemo(() => byCustomer(tickets), [tickets]);
+
   const scoreWith = useCallback((rules: PolicyParameters): CustomerAssessment[] => {
     return customers.map((cust) => {
       const am = amMap.get(cust.account_manager_id);
       const contract = contractMap.get(cust.customer_id) || null;
-      const custUsage = usage.filter((u) => u.customer_id === cust.customer_id);
-      const custTickets = tickets.filter((t) => t.customer_id === cust.customer_id);
+      const custUsage = usageMap.get(cust.customer_id) ?? [];
+      const custTickets = ticketMap.get(cust.customer_id) ?? [];
 
       const customerWithAm = {
         ...cust,
@@ -104,7 +106,7 @@ export const App: React.FC = () => {
 
       return evaluateCustomerRisk(customerWithAm, contract, custUsage, custTickets, rules, undefined, asOf);
     });
-  }, [customers, usage, tickets, amMap, contractMap, asOf]);
+  }, [customers, usageMap, ticketMap, amMap, contractMap, asOf]);
   const assessments = useMemo(() => scoreWith(policy), [scoreWith, policy]);
 
   const project = useCallback(

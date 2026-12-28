@@ -89,7 +89,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                 <Users className="w-4 h-4 text-[#8f8270]" />
                 <div>
                   <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Employees</div>
-                  <div className="text-xs font-bold text-[#3b3229] font-mono">{customer.employee_count === null ? 'Not given' : customer.employee_count.toLocaleString()}</div>
+                  <div className="text-xs font-bold text-[#3b3229] font-mono">{customer.employee_count === null ? 'Not given' : customer.employee_count.toLocaleString('en-US')}</div>
                 </div>
               </div>
 
@@ -113,7 +113,7 @@ export const AppleCustomerSheet: React.FC<AppleCustomerSheetProps> = ({
                 <div>
                   <div className="text-[10px] text-[#8f8270] font-semibold uppercase">Annual Contract Value</div>
                   <div className="text-2xl font-black text-[#2d251e] font-mono tracking-tight">
-                    ${contract.annual_contract_value.toLocaleString()}
+                    ${contract.annual_contract_value.toLocaleString('en-US')}
                   </div>
                 </div>
                 <div>

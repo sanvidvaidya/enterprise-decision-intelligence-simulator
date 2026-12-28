@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_POLICY } from '../data/simulatorData';
 import type { PolicyParameters } from '../types/simulator';
-import { append, createIdentity, firstBroken, problemWith, type ApprovedChange, type Identity, type LogEntry } from '../lib/governance';
+import { append, createIdentity, firstInvalid, problemWithNext, rulesIn, type ApprovedChange, type Identity, type LogEntry } from '../lib/governance';
 
 const LOG_KEY = 'eds_change_log_v1';
 const ID_KEY = 'eds_signing_key_v1';
@@ -13,7 +13,7 @@ function save(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable: lasts until reload */ }
 }
 
-/** The rules in force are whatever the last approved change in an intact log says. */
+/** The rules in force are whatever the last approved change says, if every entry of the log checks out. */
 export function useGovernance() {
   const [log, setLog] = useState<LogEntry[]>(() => load<LogEntry[]>(LOG_KEY, []));
   const [identity, setIdentity] = useState<Identity | null>(() => load<Identity | null>(ID_KEY, null));
@@ -24,7 +24,7 @@ export function useGovernance() {
 
   const recheck = useCallback(async () => {
     const stored = load<LogEntry[]>(LOG_KEY, latest.current);
-    const bad = await firstBroken(stored).catch(() => 1);
+    const bad = await firstInvalid(stored).catch(() => 1);
     latest.current = stored;
     setLog(stored);
     setBrokenAt(bad);
@@ -33,16 +33,17 @@ export function useGovernance() {
   }, []);
   useEffect(() => { void recheck(); }, [recheck]);
 
-  const changes = useMemo(() => log.filter((e) => e.kind === 'rules').map((e) => e.data as ApprovedChange), [log]);
   const policy: PolicyParameters = useMemo(
-    () => (checked && brokenAt === null && changes.length ? changes[changes.length - 1].proposal.to : DEFAULT_POLICY),
-    [checked, brokenAt, changes],
+    () => (checked && brokenAt === null ? rulesIn(log) : DEFAULT_POLICY),
+    [checked, brokenAt, log],
   );
 
   /** One write at a time, so two quick clicks cannot fork the chain. */
-  const record = useCallback((kind: string, data: unknown) => {
+  const record = useCallback((kind: string, data: unknown, refuse?: () => Promise<string | null>) => {
     const run = queue.current.then(async () => {
-      if ((await recheck()) !== null) throw new Error('The change log was altered, so nothing can be added to it.');
+      if ((await recheck()) !== null) throw new Error('The change log does not check out, so nothing can be added to it.');
+      const problem = await refuse?.();
+      if (problem) throw new Error(problem);
       const next = await append(latest.current, kind, data);
       latest.current = next;
       save(LOG_KEY, next);
@@ -52,11 +53,11 @@ export function useGovernance() {
     return run;
   }, [recheck]);
 
-  const applyChange = useCallback(async (change: ApprovedChange) => {
-    const problem = await problemWith(change, policy, changes.map((c) => c.proposal.id));
-    if (problem) throw new Error(problem);
-    await record('rules', change);
-  }, [policy, changes, record]);
+  /** Checked against the stored log, which another tab may have added to. */
+  const applyChange = useCallback(
+    (change: ApprovedChange) => record('rules', change, () => problemWithNext(latest.current, change)),
+    [record],
+  );
 
   const createKey = useCallback(async (name: string) => {
     const id = await createIdentity(name);

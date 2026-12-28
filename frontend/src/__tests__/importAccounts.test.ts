@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildDataset, parseAccounts, parseAmount, parseDate } from '../lib/importAccounts';
-import { applyPlan, highBand, latestUsageOf, NO_PLAN } from '../lib/scenario';
+import { applyPlan, byCustomer, highBand, latestUsageOf, NO_PLAN } from '../lib/scenario';
 import { evaluateCustomerRisk } from '../lib/riskEngine';
 import { DEFAULT_POLICY, RAW_CONTRACTS, RAW_CUSTOMERS, RAW_TICKETS, RAW_USAGE } from '../data/simulatorData';
 
@@ -39,6 +39,24 @@ describe('importing accounts', () => {
     expect(names).toContain('declined 50%');
     expect(names).toContain('passed 26 day(s) ago');
   });
+  it('refuses an amount or row it cannot read safely, and says why', () => {
+    expect(['85.000', '$1.234', '1.234m'].map(parseAmount)).toEqual([null, null, 1_234_000]);
+    const { dataset, errors } = load('name,renewal_date,arr\nComma,2027-03-01,$85,000\nDots,2027-03-01,85.000\nQuoted,2027-03-01,"$85,000",\nPlain,2027-03-01,85000.50');
+    expect(dataset.contracts.map((c) => c.annual_contract_value)).toEqual([85000, 85000.5]);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toMatch(/Row 1 \(Comma\): more values than column headings/);
+    expect(errors[1]).toMatch(/Row 2 \(Dots\): contract value "85.000"/);
+  });
+  it('refuses other currencies instead of reading them as dollars', () => {
+    const { dataset, errors } = load('name,arr,currency,renewal_date\nA,5,EUR,2027-03-01\nB,5,usd,2027-03-01\nC,5,,2027-03-01');
+    expect(dataset.customers.map((c) => c.customer_name)).toEqual(['B', 'C']);
+    expect(errors).toEqual(['Row 1 (A): currency is "EUR", but only US dollars can be scored.']);
+  });
+  it('keeps rows that share a name but warns about them', () => {
+    const { dataset, warnings } = load('name,arr,renewal_date\nAcme,5,2027-03-01\nacme,5,2027-03-01\nB,5,2027-03-01');
+    expect(dataset.customers).toHaveLength(3);
+    expect(warnings[0]).toMatch(/^2 accounts: the same name/);
+  });
   it('reports unclosed quotes', () => expect(() => parseAccounts('a,b\n"x,1')).toThrow(/quoted/));
 });
 
@@ -52,6 +70,16 @@ describe('plans', () => {
     const now = highBand(run({ seatRecoveryPct: 100, resolveCritical: true, extensionDays: 90 }));
     expect(was.count).toBeGreaterThan(0);
     expect(now.value).toBeLessThanOrEqual(was.value);
+  });
+  it('reads each usage and ticket row a fixed number of times, however many accounts there are', () => {
+    let reads = 0;
+    const counted = <T extends { customer_id: string }>(rows: T[]) =>
+      rows.map((r) => Object.defineProperty({ ...r }, 'customer_id', { get: () => { reads++; return r.customer_id; } }) as T);
+    const plan = { seatRecoveryPct: 50, resolveCritical: false, extensionDays: 0 };
+    const usage = counted(RAW_USAGE), tickets = counted(RAW_TICKETS);
+    expect(applyPlan(sample, usage, tickets, DEFAULT_POLICY, plan)).toEqual(applyPlan(sample, RAW_USAGE, RAW_TICKETS, DEFAULT_POLICY, plan));
+    expect(reads).toBeLessThanOrEqual(3 * (usage.length + tickets.length));
+    expect([...byCustomer(RAW_USAGE).values()].flat()).toHaveLength(RAW_USAGE.length);
   });
   it('starts from the most recent month', () => {
     expect(latestUsageOf(RAW_USAGE, 'CUS-010')!.event_date).toBe('2026-08-01');

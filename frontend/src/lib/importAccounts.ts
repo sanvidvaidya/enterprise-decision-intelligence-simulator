@@ -20,6 +20,8 @@ export interface ImportResult {
 }
 
 type Row = Record<string, unknown>;
+/** Where parseCsv keeps cells that have no column heading, so the row can be refused. */
+const EXTRA = '__extra';
 
 export function parseCsv(text: string): Row[] {
   const records: string[][] = [];
@@ -47,7 +49,10 @@ export function parseCsv(text: string): Row[] {
   const rows = records.filter((r) => r.some((v) => v !== ''));
   if (rows.length < 2) throw new Error('Include a header row and at least one account.');
   const headers = rows[0];
-  return rows.slice(1).map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
+  return rows.slice(1).map((r) => ({
+    ...Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])),
+    [EXTRA]: r.slice(headers.length).filter(Boolean).join(', '),
+  }));
 }
 
 export function parseAccounts(text: string): Row[] {
@@ -61,10 +66,10 @@ export function parseAccounts(text: string): Row[] {
   return list as Row[];
 }
 
-/** "$85,000", "85000.50" and "85k" are numbers. Anything else is null. */
+/** "$85,000", "85000.50" and "85k" are numbers. Anything else is null, and so is "85.000": in much of the world that means 85,000. */
 export function parseAmount(raw: string): number | null {
   const m = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*([km])?$/i.exec(raw.replace(/\s*USD$/i, '').trim());
-  if (!m) return null;
+  if (!m || (m[2]?.length === 4 && !m[3])) return null;
   const scale = { k: 1_000, m: 1_000_000 }[(m[3] ?? '').toLowerCase()] ?? 1;
   return Number(m[1].replace(/,/g, '') + (m[2] ?? '')) * scale;
 }
@@ -102,16 +107,20 @@ export function buildDataset(rows: Row[], today: Date): ImportResult {
   const todayIso = today.toISOString().slice(0, 10);
   const monthAgo = new Date(today);
   monthAgo.setUTCDate(monthAgo.getUTCDate() - 30);
+  const names = new Map<string, number>();
   let noUsage = 0, noPrevious = 0, noTickets = 0, passed = 0;
 
   rows.map(normalise).forEach((row, i) => {
     const name = pick(row, 'customer_name', 'name', 'company', 'account', 'account_name');
     const problems: string[] = [];
     if (!name) problems.push('no account name');
+    if (row[EXTRA]) problems.push('more values than column headings, put quotes around any value that has a comma in it, like "85,000"');
+    const currency = pick(row, 'currency', 'currency_code');
+    if (currency && !/^(usd|us\$|\$)$/i.test(currency)) problems.push(`currency is "${currency}", but only US dollars can be scored`);
 
     const rawValue = pick(row, 'annual_contract_value', 'arr', 'acv', 'revenue');
     const value = parseAmount(rawValue);
-    if (value === null) problems.push(rawValue ? `contract value "${rawValue}" is not a dollar amount` : 'no annual_contract_value');
+    if (value === null) problems.push(rawValue ? `contract value "${rawValue}" is not a clear dollar amount, write it like 85000` : 'no annual_contract_value');
 
     const rawDate = pick(row, 'renewal_date', 'renewal', 'contract_end_date');
     const renewal = parseDate(rawDate);
@@ -136,6 +145,7 @@ export function buildDataset(rows: Row[], today: Date): ImportResult {
       return;
     }
 
+    names.set(name.toLowerCase(), (names.get(name.toLowerCase()) ?? 0) + 1);
     const id = `UPL-${String(i + 1).padStart(3, '0')}`;
     const manager = pick(row, 'account_manager', 'account_manager_name', 'owner');
     if (manager && !managers.has(manager)) managers.set(manager, `AM-${String(managers.size + 1).padStart(3, '0')}`);
@@ -185,6 +195,7 @@ export function buildDataset(rows: Row[], today: Date): ImportResult {
     account_manager_id, full_name, email: '', region: '', active: 1,
   }));
   const say = (n: number, text: string) => { if (n) warnings.push(`${n} account${n === 1 ? '' : 's'}: ${text}`); };
+  say([...names.values()].reduce((sum, n) => sum + (n > 1 ? n : 0), 0), 'the same name appears more than once. Each row is counted, so check for duplicates.');
   say(noUsage, 'no seats or active users given, so usage is not scored.');
   say(noPrevious, 'no previous_active_users given, so a drop in usage cannot be detected.');
   say(noTickets, 'no critical_tickets given, so support is not scored.');

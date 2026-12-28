@@ -130,10 +130,10 @@ export const ApprovalPanel: React.FC<Props> = ({ governance, draft, scoreWith })
 
       <section className="apple-cockpit-card p-6 space-y-3">
         <h3 className="text-base font-bold text-[#1f1a16]">Change log</h3>
-        <p>Each entry carries a SHA-256 hash of itself and the entry before it, so editing an old entry breaks every later one. It is kept in this browser. Download a copy to be able to spot a log that was replaced completely.</p>
+        <p>Each entry carries a SHA-256 hash of itself and the entry before it, so editing an old entry breaks every later one. When the page loads, every hash, both signatures on every rule change and the limits on the rules are checked again. The log is kept in this browser, and one thing cannot be seen from the log alone: that its newest entries were removed, or that it was replaced completely. Download a copy to compare against.</p>
         {brokenAt !== null ? (
           <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
-            <p className="font-semibold">Entry {brokenAt} was changed after it was written. The default rules are in force.</p>
+            <p className="font-semibold">Entry {brokenAt} does not check out: it was changed after it was written, or it is a rule change without two valid signatures or outside the allowed limits. The default rules are in force.</p>
             <button type="button" className={quiet} onClick={governance.startOver}>Delete this log and start a new one</button>
           </div>
         ) : (
@@ -153,7 +153,7 @@ export const ApprovalPanel: React.FC<Props> = ({ governance, draft, scoreWith })
           })}
         </ol>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={quiet} onClick={async () => { const bad = await governance.recheck(); if (bad === null) toast.success('Every entry checks out.'); else toast.error(`Entry ${bad} was altered.`); }}>Check the log now</button>
+          <button type="button" className={quiet} onClick={async () => { const bad = await governance.recheck(); if (bad === null) toast.success('Every entry checks out.'); else toast.error(`Entry ${bad} does not check out.`); }}>Check the log now</button>
           {log.length > 0 && <button type="button" className={quiet} onClick={() => download('change-log.json', JSON.stringify(log, null, 2), 'application/json')}>Download the log</button>}
         </div>
       </section>

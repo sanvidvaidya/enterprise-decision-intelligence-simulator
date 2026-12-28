@@ -142,7 +142,7 @@ export function evaluateCustomerRisk(
       factors.push({
         name: 'High contract value',
         points: Math.round(acvPoints),
-        explanation: `Annual contract value is $${acv.toLocaleString()}.`,
+        explanation: `Annual contract value is $${acv.toLocaleString('en-US')}.`,
         evidence_record_ids: [contract.contract_id],
         recommended_action: 'Create an executive account plan and involve the renewal sponsor.',
       });

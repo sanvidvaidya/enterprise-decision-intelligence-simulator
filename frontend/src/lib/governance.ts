@@ -4,11 +4,13 @@
  * Each browser holds its own ECDSA P-256 signing key. A rule change needs two
  * valid signatures from two different keys. The log is a SHA-256 hash chain:
  * editing, reordering or removing an entry in the middle breaks every hash
- * after it. What this cannot prove: that two keys belong to two people, or
- * that nobody replaced the whole log. Comparing the latest hash with a copy
- * kept elsewhere catches the second.
+ * after it, and every rule change is checked again on load: signatures, order
+ * and limits. What this cannot prove: that two keys belong to two people, or
+ * that nobody replaced the whole log or removed its newest entries. Comparing
+ * the latest hash with a copy kept elsewhere catches the second.
  */
 import type { PolicyParameters } from '../types/simulator';
+import { DEFAULT_POLICY } from '../data/simulatorData';
 
 export interface Identity { name: string; publicKey: JsonWebKey; privateKey: JsonWebKey }
 export interface Signature { name: string; key: JsonWebKey; at: string; sig: string }
@@ -80,6 +82,21 @@ export async function approve(id: Identity, proposal: Proposal): Promise<Approve
   return { proposal, approvedBy: await sign(id, new Date().toISOString(), { approve: proposal }) };
 }
 
+/** Same limits as validate_policy in policy.py. */
+export function allowedRules(p: PolicyParameters): boolean {
+  const keys = Object.keys(DEFAULT_POLICY) as Array<keyof PolicyParameters>;
+  const max = (k: string) => (k.includes('acv_threshold') ? 10_000_000 : k === 'renewal_far_days' ? 730 : k.endsWith('_days') ? 365 : /_points$|risk/.test(k) ? 100 : 1);
+  const whole = (k: string) => /_points$|_days$|risk/.test(k);
+  return Object.keys(p).length === keys.length
+    && keys.every((k) => Number.isFinite(p[k]) && p[k] >= 0 && p[k] <= max(k) && (!whole(k) || Number.isInteger(p[k])))
+    && p.medium_risk_threshold >= 1
+    && p.medium_risk_threshold < p.high_risk_threshold
+    && p.usage_decline_moderate_threshold < p.usage_decline_high_threshold
+    && p.seat_engagement_low_threshold < p.seat_engagement_medium_threshold
+    && p.renewal_near_days < p.renewal_mid_days && p.renewal_mid_days < p.renewal_far_days
+    && p.medium_acv_threshold < p.high_acv_threshold;
+}
+
 /** Returns why a change must not be applied, or null when both signatures hold. */
 export async function problemWith(change: ApprovedChange, current: PolicyParameters, usedIds: string[]): Promise<string | null> {
   const { proposal, approvedBy } = change;
@@ -88,6 +105,7 @@ export async function problemWith(change: ApprovedChange, current: PolicyParamet
   if (!(await verify(approvedBy, { approve: proposal }))) return 'The approval does not match this proposal.';
   if (usedIds.includes(proposal.id)) return 'This change was already applied.';
   if (canonical(proposal.from) !== canonical(current)) return 'The rules have changed since this was proposed. Propose it again.';
+  if (!allowedRules(proposal.to)) return 'The proposed rules are outside the allowed limits.';
   return null;
 }
 
@@ -106,6 +124,22 @@ export async function firstBroken(log: LogEntry[]): Promise<number | null> {
   for (const [i, e] of log.entries()) {
     if (e.seq !== i + 1 || e.prev !== prev || e.hash !== (await entryHash(e))) return i + 1;
     prev = e.hash;
+  }
+  return null;
+}
+
+const changesIn = (log: LogEntry[]) => log.filter((e) => e.kind === 'rules').map((e) => e.data as ApprovedChange);
+/** The rules the log leaves in force. */
+export const rulesIn = (log: LogEntry[]): PolicyParameters => changesIn(log).at(-1)?.proposal.to ?? DEFAULT_POLICY;
+export const problemWithNext = async (log: LogEntry[], change: ApprovedChange) =>
+  problemWith(change, rulesIn(log), changesIn(log).map((c) => c.proposal.id));
+
+/** Like firstBroken, and also finds a rule change that would not have been accepted when it was added. */
+export async function firstInvalid(log: LogEntry[]): Promise<number | null> {
+  const broken = await firstBroken(log);
+  if (broken !== null) return broken;
+  for (const [i, e] of log.entries()) {
+    if (e.kind === 'rules' && (await problemWithNext(log.slice(0, i), e.data as ApprovedChange).catch(() => 'unreadable'))) return i + 1;
   }
   return null;
 }

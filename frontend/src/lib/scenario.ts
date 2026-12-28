@@ -13,6 +13,18 @@ export interface Plan {
 
 export const NO_PLAN: Plan = { seatRecoveryPct: 0, resolveCritical: false, extensionDays: 0 };
 
+/** Groups rows once, so scoring many accounts does not re-read the whole table for each one. */
+export function byCustomer<T extends { customer_id: string }>(rows: T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const id = row.customer_id;
+    const group = groups.get(id);
+    if (group) group.push(row);
+    else groups.set(id, [row]);
+  }
+  return groups;
+}
+
 export const latestUsageOf = (usage: UsageEvent[], customerId: string): UsageEvent | undefined =>
   usage
     .filter((u) => u.customer_id === customerId)
@@ -26,15 +38,18 @@ export function applyPlan(
   plan: Plan,
   asOf: Date = REFERENCE_DATE,
 ): CustomerAssessment[] {
+  const usageOf = byCustomer(usage);
+  const ticketsOf = byCustomer(tickets);
   return assessments.map((a) => {
     const id = a.customer.customer_id;
-    const latest = latestUsageOf(usage, id);
+    const ownUsage = usageOf.get(id) ?? [];
+    const latest = latestUsageOf(ownUsage, id);
     const idle = latest ? Math.max(0, latest.seats_purchased - latest.active_users) : 0;
     return evaluateCustomerRisk(
       a.customer,
       a.contract,
-      usage.filter((u) => u.customer_id === id),
-      tickets.filter((t) => t.customer_id === id),
+      ownUsage,
+      ticketsOf.get(id) ?? [],
       policy,
       {
         latestActiveUsers: latest ? latest.active_users + Math.round((idle * plan.seatRecoveryPct) / 100) : undefined,

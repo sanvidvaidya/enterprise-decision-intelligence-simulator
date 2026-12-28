@@ -112,7 +112,7 @@ export const ApplePortfolioView: React.FC<ApplePortfolioViewProps> = ({
                   <div>
                     <span className="text-stone-400">Selected: </span>
                     <strong className="text-white font-display text-sm">{selectedOrbitCustomer.customer.customer_name}</strong>
-                    <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString()} a year • </span>
+                    <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString('en-US')} a year • </span>
                     <span className={
                       selectedOrbitCustomer.risk_level === 'High' ? 'text-rose-400 font-bold' :
                       selectedOrbitCustomer.risk_level === 'Medium' ? 'text-amber-400 font-bold' :

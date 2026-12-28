@@ -221,7 +221,7 @@ export const SimulatorLandingPage: React.FC<SimulatorLandingPageProps> = ({
                     <div>
                       <span className="text-stone-400">Selected: </span>
                       <strong className="text-white font-display text-sm">{selectedOrbitCustomer.customer.customer_name}</strong>
-                      <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString()} a year • </span>
+                      <span className="text-stone-400"> • ${(selectedOrbitCustomer.contract?.annual_contract_value || 0).toLocaleString('en-US')} a year • </span>
                       <span className={
                         selectedOrbitCustomer.risk_level === 'High' ? 'text-rose-400 font-bold' :
                         selectedOrbitCustomer.risk_level === 'Medium' ? 'text-amber-400 font-bold' :
@@ -469,7 +469,7 @@ export const SimulatorLandingPage: React.FC<SimulatorLandingPageProps> = ({
                     <div className="p-2.5 rounded-xl bg-[#f8f3e8] border border-[#dfd3bc]">
                       <span className="text-[10px] font-mono text-[#8f8270] uppercase">Yearly contract</span>
                       <div className="font-mono font-bold text-[#2d251e] mt-0.5">
-                        {contract ? `$${contract.annual_contract_value.toLocaleString()}` : 'Not given'}
+                        {contract ? `$${contract.annual_contract_value.toLocaleString('en-US')}` : 'Not given'}
                       </div>
                     </div>
 
@@ -492,7 +492,7 @@ export const SimulatorLandingPage: React.FC<SimulatorLandingPageProps> = ({
                       </span>
                     </div>
                     <span className="font-mono text-[#8f8270]">
-                      {customer.employee_count === null ? '' : `${customer.employee_count.toLocaleString()} employees`}
+                      {customer.employee_count === null ? '' : `${customer.employee_count.toLocaleString('en-US')} employees`}
                     </span>
                   </div>
                 </div>

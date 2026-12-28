@@ -42,6 +42,11 @@ export const BacktestPanel: React.FC<{ policy: PolicyParameters }> = ({ policy }
           {r.lost < MIN_LOST && <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">Only {r.lost} lost renewal{r.lost === 1 ? '' : 's'}. With fewer than {MIN_LOST}, treat this as an example, not evidence.</p>}
         </div>
       )}
+      {r && r.warnings.length > 0 && (
+        <ul className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+          {r.warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
       {r && r.errors.length > 0 && (
         <ul className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 max-h-32 overflow-y-auto">
           {r.errors.map((e) => <li key={e}>{e}</li>)}

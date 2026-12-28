@@ -251,7 +251,7 @@ export const EnterpriseDataUploadModal: React.FC<EnterpriseDataUploadModalProps>
                       {ready.map((c, i) => (
                         <tr key={c.customer_id} className="border-t border-[#f4ece0]">
                           <td className="p-2 font-semibold text-[#2d251e]">{c.customer_name}</td>
-                          <td className="p-2 font-mono">${contracts[i].annual_contract_value.toLocaleString()}</td>
+                          <td className="p-2 font-mono">{usd(contracts[i].annual_contract_value)}</td>
                           <td className="p-2 font-mono">{contracts[i].renewal_date}</td>
                           <td className="p-2">{result.dataset.accountManagers.find((m) => m.account_manager_id === c.account_manager_id)?.full_name ?? 'Not given'}</td>
                         </tr>
