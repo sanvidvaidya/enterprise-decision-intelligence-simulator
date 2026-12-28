@@ -42,6 +42,7 @@ export const CausalExplorer: React.FC<CausalExplorerProps> = ({
 
   const customerName = customers.find((c) => c.customer_id === activeCustomer)?.customer_name ?? activeCustomer;
   const a = analysis.data;
+  const causePoints = a?.root_cause_attributions.reduce((sum, rc) => sum + rc.causal_points, 0) ?? 0;
   const nodeNames = useMemo(
     () => Object.fromEntries((a?.causal_graph.nodes ?? []).map((n) => [n.node_id, n.name])),
     [a],
@@ -162,13 +163,13 @@ export const CausalExplorer: React.FC<CausalExplorerProps> = ({
                 <Activity className="w-5 h-5 text-amber-700" />
                 Where the {a.baseline_state.renewal_risk_score.toFixed(0)} risk points come from
               </h3>
-              <p className="text-xs text-stone-500 mb-4">Each driver's points are the policy points it triggers. Percentages add up to 100.</p>
+              <p className="text-xs text-stone-500 mb-4">These are the scoring engine's own factors, largest first. {causePoints > 100 ? `They add up to ${causePoints} points; the score stops at 100.` : 'Their points add up to the score.'}</p>
               {a.root_cause_attributions.length === 0 ? (
                 <p className="text-sm text-stone-600">No driver crosses a policy threshold for this account. Its risk score is 0.</p>
               ) : (
                 <div className="space-y-4">
                   {a.root_cause_attributions.map((rc) => (
-                    <div key={rc.node_id} className="space-y-1.5">
+                    <div key={rc.node_name} className="space-y-1.5">
                       <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
                         <span className="font-semibold text-stone-800">{rc.node_name}</span>
                         <span className="font-mono text-stone-600">

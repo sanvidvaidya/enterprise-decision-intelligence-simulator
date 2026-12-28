@@ -43,12 +43,14 @@ describe('in-browser Python engine', () => {
     }
   });
 
-  it('causal analysis attributions add up to the observed score', () => {
-    const { status, body } = call('GET', '/api/causal/customer', { id: 'CUS-020' });
-    expect(status).toBe(200);
-    const total = body.root_cause_attributions.reduce((s: number, r: any) => s + r.causal_points, 0);
-    expect(total).toBeCloseTo(body.baseline_state.renewal_risk_score, 6);
-    expect(body.causal_graph.topological_order.at(-1)).toBe('renewal_risk_score');
+  it('causal analysis attributions add up to the score of every account', () => {
+    for (const { customer_id } of RAW_CUSTOMERS) {
+      const { status, body } = call('GET', '/api/causal/customer', { id: customer_id });
+      expect(status).toBe(200);
+      const total = body.root_cause_attributions.reduce((s: number, r: any) => s + r.causal_points, 0);
+      expect([customer_id, Math.min(100, total)]).toEqual([customer_id, body.baseline_state.renewal_risk_score]);
+      expect(body.causal_graph.topological_order.at(-1)).toBe('renewal_risk_score');
+    }
   });
 
   it('a counterfactual leaves facts it did not touch unchanged', () => {

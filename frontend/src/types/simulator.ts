@@ -124,10 +124,7 @@ export interface CausalGraphData {
 export type CausalState = Record<string, number>;
 
 export interface RootCauseAttribution {
-  node_id: string;
   node_name: string;
-  observed_value: number;
-  healthy_baseline: number;
   causal_points: number;
   percentage_of_risk: number;
   explanation: string;
@@ -290,9 +287,9 @@ export interface GameTheoreticEquilibrium {
   naive_vs_game_theoretic_comparison: {
     naive_static_nrr_pct: number;
     naive_assumed_churn_pct: number;
+    rival_reply: string;
+    price_increase_retaliation_nrr_pct: number;
     price_increase_retaliation_churn_pct: number;
-    game_theoretic_equilibrium_nrr_pct: number;
-    game_theoretic_equilibrium_churn_pct: number;
     unmodeled_competitor_churn_gap_pct: number;
     blindspot_revenue_at_risk: number;
     critical_insight: string;

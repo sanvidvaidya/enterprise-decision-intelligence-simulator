@@ -1,7 +1,7 @@
 """Event-Stream Time-Travel Replay and Counterfactual Branching Engine.
 
-Reconstructs point-in-time customer states at historical dates without future
-data leakage, replays risk trajectories, and simulates counterfactual timeline
+Rebuilds each month from the usage and tickets dated on or before it (contract
+terms are today's, because the data holds no history of them), replays scores, and simulates counterfactual timeline
 divergence when interventions are injected at a historical branching point.
 """
 
@@ -13,12 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from decision_intelligence.database import DEFAULT_DATABASE_PATH, connect
-from decision_intelligence.policy import DEFAULT_POLICY, get_active_policy
+from decision_intelligence.policy import get_active_policy
 from decision_intelligence.risk_engine import (
-    RiskFactor,
     _assessment,
     _factor_list,
-    risk_level,
+    point_in_time_context,
 )
 
 
@@ -165,52 +164,27 @@ class TimeTravelReplayEngine:
         self,
         customer_id: str,
         as_of: date,
-        active_users_override: int | None = None,
+        seat_lift: tuple[str, float] | None = None,
         resolve_critical_override: bool = False,
         renewal_extension_days: int = 0,
     ) -> PointInTimeCheckpoint:
-        """Evaluate exact point-in-time customer state without future leakage."""
-        as_of_iso = as_of.isoformat()
-        with connect(self.database_path) as connection:
-            customer = connection.execute(
-                "SELECT * FROM customers WHERE customer_id = ?",
-                (customer_id,),
-            ).fetchone()
-            if customer is None:
-                raise ValueError(f"Customer not found: {customer_id}")
+        """Score the usage and tickets dated on or before ``as_of``.
 
-            contract = connection.execute(
-                "SELECT * FROM contracts WHERE customer_id = ? ORDER BY renewal_date LIMIT 1",
-                (customer_id,),
-            ).fetchone()
-
-            usage_rows = connection.execute(
-                """SELECT * FROM product_usage_events
-                    WHERE customer_id = ? AND event_date <= ?
-                    ORDER BY event_date DESC LIMIT 2""",
-                (customer_id, as_of_iso),
-            ).fetchall()
-
-            ticket_rows = connection.execute(
-                """SELECT * FROM support_tickets
-                    WHERE customer_id = ?
-                      AND opened_at <= ?
-                      AND (resolved_at IS NULL OR resolved_at > ?)
-                    ORDER BY opened_at DESC""",
-                (customer_id, as_of_iso, as_of_iso),
-            ).fetchall()
-
-        context = {
-            "customer": dict(customer),
-            "contract": dict(contract) if contract else None,
-            "usage": [dict(r) for r in usage_rows],
-            "tickets": [dict(r) for r in ticket_rows],
-        }
+        Contract terms have no history in the data, so today's terms apply to every date.
+        ``seat_lift`` is (from date, percentage of each month's unused seats that become active).
+        """
+        context = point_in_time_context(customer_id, as_of, self.database_path)
+        contract, usage_rows, ticket_rows = context["contract"], context["usage"], context["tickets"]
+        if seat_lift:
+            lift_from, lift_pct = seat_lift
+            for row in usage_rows:
+                if row["event_date"] >= lift_from:
+                    unused = max(0, row["seats_purchased"] - row["active_users"])
+                    row["active_users"] += round(unused * lift_pct / 100.0)
 
         factors = _factor_list(
             context,
             as_of,
-            latest_active_users=active_users_override,
             resolve_critical=resolve_critical_override,
             renewal_extension_days=renewal_extension_days,
             policy=self.policy,
@@ -220,7 +194,7 @@ class TimeTravelReplayEngine:
         # Compute summary metrics
         if usage_rows:
             latest = usage_rows[0]
-            active_u = latest["active_users"] if active_users_override is None else active_users_override
+            active_u = latest["active_users"]
             seats = latest["seats_purchased"]
             util = float(active_u / max(1, seats))
             if len(usage_rows) >= 2:
@@ -235,8 +209,8 @@ class TimeTravelReplayEngine:
             decline = 0.0
 
         open_crit = sum(1 for t in ticket_rows if t["priority"] == "Critical")
-        if resolve_critical_override:
-            open_crit = 0
+        removed_crit = open_crit if resolve_critical_override else 0
+        open_crit -= removed_crit
 
         if contract:
             effective_renewal = date.fromisoformat(contract["renewal_date"]) + timedelta(days=renewal_extension_days)
@@ -245,19 +219,19 @@ class TimeTravelReplayEngine:
             days = 180
 
         return PointInTimeCheckpoint(
-            checkpoint_date=as_of_iso,
+            checkpoint_date=as_of.isoformat(),
             active_users=active_u,
             seats_purchased=seats,
             active_user_decline_pct=decline,
             seat_utilization=util,
-            open_tickets_count=len(ticket_rows),
+            open_tickets_count=len(ticket_rows) - removed_crit,
             critical_tickets_count=open_crit,
             days_to_renewal=days,
             risk_score=assessment["risk_score"],
             risk_level=assessment["risk_level"],
             active_factors=[f["name"] for f in assessment["factors"]],
             is_counterfactual=(
-                active_users_override is not None
+                seat_lift is not None
                 or resolve_critical_override
                 or renewal_extension_days > 0
             ),
@@ -310,38 +284,19 @@ class TimeTravelReplayEngine:
                 counterfactual_checkpoints.append(cp)
             else:
                 # Apply intervention adjustments
-                active_override = None
-                resolve_critical = False
+                everything = intervention_type == "comprehensive_playbook"
+                resolve_critical = everything or intervention_type == "resolve_critical_tickets"
+                seat_lift = None
                 extension_days = 0
-
-                if intervention_type == "resolve_critical_tickets":
-                    resolve_critical = True
-                    # Resolving critical blockers also stabilizes users: halves any decline
-                    if cp.active_user_decline_pct > 0:
-                        recovered = int(round(cp.active_users * 1.25))
-                        active_override = min(cp.seats_purchased, recovered)
-
-                elif intervention_type == "seat_enablement_sprint":
-                    lift_pct = float(intervention_params.get("lift_pct", 30.0))
-                    unused = max(0, cp.seats_purchased - cp.active_users)
-                    added_users = int(round(unused * (lift_pct / 100.0)))
-                    active_override = min(cp.seats_purchased, cp.active_users + added_users)
-
-                elif intervention_type == "contract_extension":
-                    extension_days = int(intervention_params.get("extension_days", 90))
-
-                elif intervention_type == "comprehensive_playbook":
-                    resolve_critical = True
-                    lift_pct = float(intervention_params.get("lift_pct", 40.0))
-                    unused = max(0, cp.seats_purchased - cp.active_users)
-                    added_users = int(round(unused * (lift_pct / 100.0)))
-                    active_override = min(cp.seats_purchased, cp.active_users + added_users)
+                if everything or intervention_type == "seat_enablement_sprint":
+                    seat_lift = (branch_d.isoformat(), float(intervention_params.get("lift_pct", 30.0)))
+                if everything or intervention_type == "contract_extension":
                     extension_days = int(intervention_params.get("extension_days", 90))
 
                 cf_cp = self.reconstruct_checkpoint(
                     customer_id,
                     cp_date,
-                    active_users_override=active_override,
+                    seat_lift=seat_lift,
                     resolve_critical_override=resolve_critical,
                     renewal_extension_days=extension_days,
                 )

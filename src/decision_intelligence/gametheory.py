@@ -502,36 +502,26 @@ class GameTheoreticSimulator:
         payoffs = self.evaluate_payoff_matrix(total_acv, vulnerable_acv, avg_cvi)
         nash = self.solve_nash_equilibrium(payoffs)
 
-        # Naive static projection vs game-theoretic reality
-        # Naive model: assumes Price Increase generates pure +15% expansion with zero competitor reaction (0.5% base churn)
-        naive_nrr = 115.0
-        naive_churn = 0.5
-        naive_acv = total_acv * 1.15
-
-        # Find price hike scenario under competitor aggressive undercut
-        price_hike_undercut = next(
-            p for p in payoffs
-            if p.vendor_strategy == VendorStrategy.PRICE_INCREASE
-            and p.competitor_counter_move == CompetitorCounterMove.AGGRESSIVE_UNDERCUT
-        )
-
-        actual_eq_nrr = nash["projected_nrr_pct"]
-        actual_eq_churn = nash["projected_gross_churn_pct"]
-        unmodeled_churn_gap = round(price_hike_undercut.projected_gross_churn_pct - naive_churn, 1)
-        overestimated_revenue = round(naive_acv - (total_acv * (actual_eq_nrr / 100.0)), 2)
+        # The same price rise twice: while rivals hold still, and after their best reply.
+        rise = [p for p in payoffs if p.vendor_strategy == VendorStrategy.PRICE_INCREASE]
+        before = next(p for p in rise if p.competitor_counter_move == CompetitorCounterMove.PASSIVE_HOLD)
+        after = max(rise, key=lambda p: p.competitor_payoff_score)
+        churn_gap = round(after.projected_gross_churn_pct - before.projected_gross_churn_pct, 1)
 
         comparison = {
-            "naive_static_nrr_pct": naive_nrr,
-            "naive_assumed_churn_pct": naive_churn,
-            "price_increase_retaliation_churn_pct": price_hike_undercut.projected_gross_churn_pct,
-            "game_theoretic_equilibrium_nrr_pct": actual_eq_nrr,
-            "game_theoretic_equilibrium_churn_pct": actual_eq_churn,
-            "unmodeled_competitor_churn_gap_pct": unmodeled_churn_gap,
-            "blindspot_revenue_at_risk": overestimated_revenue,
+            "naive_static_nrr_pct": before.projected_nrr_pct,
+            "naive_assumed_churn_pct": before.projected_gross_churn_pct,
+            "rival_reply": after.competitor_counter_move.value,
+            "price_increase_retaliation_nrr_pct": after.projected_nrr_pct,
+            "price_increase_retaliation_churn_pct": after.projected_gross_churn_pct,
+            "unmodeled_competitor_churn_gap_pct": churn_gap,
+            # vendor_payoff_score is the same retention figure with more decimals.
+            "blindspot_revenue_at_risk": round(
+                total_acv * (before.vendor_payoff_score - after.vendor_payoff_score) / 100.0, 2
+            ),
             "critical_insight": (
-                "Static planning assumes zero rival reaction to pricing moves. "
-                "If prices are hiked unilaterally, rival migration subsidies spike churn to "
-                f"{price_hike_undercut.projected_gross_churn_pct}%, creating a {unmodeled_churn_gap}% blindspot. "
+                f"A price rise loses {before.projected_gross_churn_pct}% of contract value while rivals hold still and "
+                f"{after.projected_gross_churn_pct}% once they give their best reply, {churn_gap} points more. "
                 f"Under these assumptions '{nash['optimal_vendor_strategy']}' is the vendor's best move once a rival's reply is priced in."
             ),
         }

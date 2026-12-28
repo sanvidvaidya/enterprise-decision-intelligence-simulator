@@ -80,11 +80,11 @@ export const GameTheoryCockpit: React.FC<GameTheoryCockpitProps> = ({ onSelectCu
             <div className="bg-white/90 border border-stone-200 rounded-2xl p-5">
               <div className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">The blind spot</div>
               <div className="text-sm text-stone-700 space-y-1 font-mono">
-                <div>Static plan: NRR {g.naive_vs_game_theoretic_comparison.naive_static_nrr_pct}%, churn {g.naive_vs_game_theoretic_comparison.naive_assumed_churn_pct}%</div>
-                <div>With rival reply: NRR {g.naive_vs_game_theoretic_comparison.game_theoretic_equilibrium_nrr_pct}%, churn {g.naive_vs_game_theoretic_comparison.game_theoretic_equilibrium_churn_pct}%</div>
+                <div>We raise prices, rivals hold still: NRR {g.naive_vs_game_theoretic_comparison.naive_static_nrr_pct}%, churn {g.naive_vs_game_theoretic_comparison.naive_assumed_churn_pct}%</div>
+                <div>We raise prices, rivals answer with {pretty(g.naive_vs_game_theoretic_comparison.rival_reply)}: NRR {g.naive_vs_game_theoretic_comparison.price_increase_retaliation_nrr_pct}%, churn {g.naive_vs_game_theoretic_comparison.price_increase_retaliation_churn_pct}%</div>
               </div>
               <div className="mt-2 text-2xl font-bold text-rose-700">{usd(g.naive_vs_game_theoretic_comparison.blindspot_revenue_at_risk)}</div>
-              <div className="text-xs text-stone-500">revenue a static plan does not see coming</div>
+              <div className="text-xs text-stone-500">of yearly revenue lost to the rival's reply to a price rise. Both rows are in the matrix below.</div>
             </div>
           </div>
 

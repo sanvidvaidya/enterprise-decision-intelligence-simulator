@@ -101,7 +101,8 @@ def test_portfolio_simulation_naive_vs_game_theoretic_gap():
 
     comp = result.naive_vs_game_theoretic_comparison
     # Naive model assumes zero competitor counter moves
-    assert comp["naive_static_nrr_pct"] > comp["game_theoretic_equilibrium_nrr_pct"]
+    assert comp["naive_static_nrr_pct"] > comp["price_increase_retaliation_nrr_pct"]
+    assert comp["naive_static_nrr_pct"] > result.nash_equilibrium["projected_nrr_pct"]
     assert comp["unmodeled_competitor_churn_gap_pct"] > 0
     assert comp["blindspot_revenue_at_risk"] > 0
     assert len(result.high_risk_poaching_targets) > 0

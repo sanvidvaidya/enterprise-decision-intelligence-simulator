@@ -70,6 +70,41 @@ def _customer_context(customer_id: str, database_path: str | Path) -> dict[str, 
     }
 
 
+def point_in_time_context(customer_id: str, as_of: date, database_path: str | Path) -> dict[str, Any]:
+    """Usage and tickets as they stood on ``as_of``, with the contract terms on file today.
+
+    Ticket times are cut to their date, so a ticket opened during ``as_of`` counts.
+    """
+    day = as_of.isoformat()
+    with connect(database_path) as connection:
+        customer = connection.execute("SELECT * FROM customers WHERE customer_id = ?", (customer_id,)).fetchone()
+        if customer is None:
+            raise ValueError(f"Customer not found: {customer_id}")
+        contract = connection.execute(
+            "SELECT * FROM contracts WHERE customer_id = ? ORDER BY renewal_date LIMIT 1", (customer_id,)
+        ).fetchone()
+        usage = connection.execute(
+            """SELECT * FROM product_usage_events
+                WHERE customer_id = ? AND event_date <= ?
+                ORDER BY event_date DESC LIMIT 2""",
+            (customer_id, day),
+        ).fetchall()
+        tickets = connection.execute(
+            """SELECT * FROM support_tickets
+                WHERE customer_id = ?
+                  AND date(opened_at) <= ?
+                  AND (resolved_at IS NULL OR date(resolved_at) > ?)
+                ORDER BY opened_at DESC""",
+            (customer_id, day, day),
+        ).fetchall()
+    return {
+        "customer": dict(customer),
+        "contract": dict(contract) if contract else None,
+        "usage": [dict(row) for row in usage],
+        "tickets": [dict(row) for row in tickets],
+    }
+
+
 def _factor_list(
     context: dict[str, Any],
     as_of: date,

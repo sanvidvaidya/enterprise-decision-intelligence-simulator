@@ -49,6 +49,14 @@ def _validate_customer_exists(conn, customer_id: str) -> None:
         raise ValueError(f"Customer '{customer_id}' does not exist in portfolio.")
 
 
+def _iso_date(value: Any, name: str) -> str:
+    """Refuse a bad date before it is saved: one unreadable date breaks every later score."""
+    try:
+        return date.fromisoformat(str(value)).isoformat()
+    except ValueError:
+        raise ValueError(f"Invalid {name} '{value}', must be YYYY-MM-DD") from None
+
+
 def ingest_usage_event(
     payload: Dict[str, Any],
     database_path: str | Path = DEFAULT_DATABASE_PATH,
@@ -74,10 +82,7 @@ def ingest_usage_event(
     if not event_date:
         raise ValueError("Missing required 'event_date'")
 
-    try:
-        date.fromisoformat(str(event_date))
-    except ValueError:
-        raise ValueError(f"Invalid date format '{event_date}', must be YYYY-MM-DD")
+    event_date = _iso_date(event_date, "event_date")
 
     active_users = int(payload.get("active_users", 0))
     seats_purchased = int(payload.get("seats_purchased", 1))
@@ -122,7 +127,7 @@ def ingest_usage_event(
             (
                 usage_event_id,
                 customer_id,
-                str(event_date),
+                event_date,
                 active_users,
                 seats_purchased,
                 sessions,
@@ -215,6 +220,9 @@ def ingest_support_ticket(
         f"{as_of.isoformat()}T09:00:00" if as_of else datetime.now(timezone.utc).isoformat()
     )
     resolved_at = payload.get("resolved_at")
+    _iso_date(str(opened_at)[:10], "opened_at")
+    if resolved_at:
+        _iso_date(str(resolved_at)[:10], "resolved_at")
     source_system = payload.get("source_system", "support_desk_webhook")
 
     ticket_id = payload.get("ticket_id", f"ticket-stream-{uuid.uuid4().hex[:10]}")
@@ -335,6 +343,9 @@ def ingest_contract_event(
         renewal_date = payload.get("renewal_date", current.get("renewal_date", "2026-12-31"))
         start_date = payload.get("contract_start_date", current.get("contract_start_date", "2026-01-01"))
         end_date = payload.get("contract_end_date", renewal_date if "renewal_date" in payload else current.get("contract_end_date", renewal_date))
+        renewal_date = _iso_date(renewal_date, "renewal_date")
+        start_date = _iso_date(start_date, "contract_start_date")
+        end_date = _iso_date(end_date, "contract_end_date")
         auto_renew = 1 if payload.get("auto_renew", bool(current.get("auto_renew", 0))) else 0
 
         conn.execute(

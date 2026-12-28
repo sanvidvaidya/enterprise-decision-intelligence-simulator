@@ -14,10 +14,10 @@ interface TimeTravelReplayProps {
 }
 
 const INTERVENTIONS: Array<{ id: ReplayInterventionType; label: string; detail: string; params?: Record<string, number> }> = [
-  { id: 'resolve_critical_tickets', label: 'Resolve critical tickets', detail: 'Every critical ticket open at the branch date is closed.' },
-  { id: 'seat_enablement_sprint', label: 'Seat enablement sprint', detail: 'Active users rise 30% from the branch date (capped at seats bought).', params: { lift_pct: 30 } },
-  { id: 'contract_extension', label: 'Early renewal, +90 days', detail: 'Renewal date moves 90 days later.', params: { extension_days: 90 } },
-  { id: 'comprehensive_playbook', label: 'All three together', detail: 'Tickets resolved, 40% user lift and a 90-day extension.', params: { lift_pct: 40, extension_days: 90 } },
+  { id: 'resolve_critical_tickets', label: 'Resolve critical tickets', detail: 'No critical ticket counts from the branch date on, including ones opened later.' },
+  { id: 'seat_enablement_sprint', label: 'Seat enablement sprint', detail: '30% of the unused seats become active each month from the branch date.', params: { lift_pct: 30 } },
+  { id: 'contract_extension', label: 'Renewal moved 90 days later', detail: 'From the branch date, the renewal date is 90 days later.', params: { extension_days: 90 } },
+  { id: 'comprehensive_playbook', label: 'All three together', detail: 'No critical tickets, 30% of unused seats active and renewal 90 days later.', params: { lift_pct: 30, extension_days: 90 } },
 ];
 
 const levelColor = (l: string) => (l === 'High' ? 'text-rose-700 bg-rose-50 border-rose-200' : l === 'Medium' ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200');
@@ -31,9 +31,9 @@ function TrajectoryChart({ branch }: { branch: CounterfactualBranch }) {
   const bi = pts.findIndex((p) => p.checkpoint_date >= branch.branch_date);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Risk score over time, actual versus counterfactual">
-      {[0, 30, 60, 100].map((v) => (
+      {[0, 30, 55, 100].map((v) => (
         <g key={v}>
-          <line x1={P} x2={W - P} y1={y(v)} y2={y(v)} stroke="#e7e5e4" strokeDasharray={v === 60 || v === 30 ? '4 4' : undefined} />
+          <line x1={P} x2={W - P} y1={y(v)} y2={y(v)} stroke="#e7e5e4" strokeDasharray={v === 55 || v === 30 ? '4 4' : undefined} />
           <text x={4} y={y(v) + 4} fontSize="10" fill="#78716c">{v}</text>
         </g>
       ))}
@@ -94,8 +94,9 @@ export const TimeTravelReplay: React.FC<TimeTravelReplayProps> = ({ customers, s
           </div>
           <h2 className="text-2xl font-bold font-['Outfit'] !text-stone-50">What did we know each month, and what if we had acted?</h2>
           <p className="text-stone-400 text-sm mt-1 max-w-2xl">
-            Each checkpoint is rebuilt from SQL that only reads records dated on or before it, so a past score never uses
-            information from its future. Branching replays the same months with one intervention applied.
+            Each checkpoint reads only the usage and tickets dated on or before it. The data holds no history of contract
+            changes, so today's renewal date and contract value are used for every month. Branching replays the same months
+            with one intervention applied.
           </p>
         </div>
         <div className="bg-stone-800/80 p-2.5 rounded-xl border border-stone-700/80 flex items-center gap-3">

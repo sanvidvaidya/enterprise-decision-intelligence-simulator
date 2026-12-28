@@ -45,6 +45,13 @@ class DecisionSimulatorAPIHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         body: dict = {}
         if method == "POST":
+            # A browser lets any website send a plain-text POST here without asking first.
+            if self.headers.get("Origin", ALLOWED_ORIGIN) != ALLOWED_ORIGIN:
+                self._send_json({"error": "Origin not allowed"}, 403)
+                return
+            if self.headers.get_content_type() != "application/json":
+                self._send_json({"error": "Content-Type must be application/json"}, 415)
+                return
             length = int(self.headers.get("Content-Length") or 0)
             if length > MAX_BODY_SIZE:
                 self._send_json({"error": "Request body exceeds 5MB limit"}, 413)

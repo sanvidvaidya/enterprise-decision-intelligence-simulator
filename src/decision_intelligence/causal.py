@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import date
-import math
 from pathlib import Path
 from typing import Any
 
 from decision_intelligence.database import DEFAULT_DATABASE_PATH, connect
 from decision_intelligence.policy import DEFAULT_POLICY, get_active_policy
+from decision_intelligence.risk_engine import RiskFactor, _factor_list, point_in_time_context
 
 
 @dataclass(frozen=True)
@@ -56,19 +56,6 @@ class CausalEffectDecomposition:
     indirect_effect: float
     mediators: list[str]
     mechanism_summary: str
-
-
-@dataclass(frozen=True)
-class RootCauseAttribution:
-    """Quantified root driver explaining score elevation above healthy baseline."""
-
-    node_id: str
-    node_name: str
-    observed_value: float
-    healthy_baseline: float
-    causal_points: float
-    percentage_of_risk: float
-    explanation: str
 
 
 class CausalDAG:
@@ -390,7 +377,8 @@ class StructuralCausalModel:
                     # (for example a $4,806 contract became $5,000).
                     state[node_id] = float(base_state[node_id])
                 else:
-                    state[node_id] = self.evaluate_node(node_id, state, noise)
+                    # Rounding stops float dust from tipping 0.30 to 0.2999... and across a threshold.
+                    state[node_id] = round(self.evaluate_node(node_id, state, noise), 12)
 
         return state
 
@@ -481,44 +469,22 @@ class StructuralCausalModel:
             mechanism_summary=summary,
         )
 
-    def attribute_root_causes(self, observed: dict[str, float]) -> list[RootCauseAttribution]:
-        """Isolate the marginal causal contribution of each root risk driver."""
-        drivers = [
-            ("critical_tickets", 0.0, "Critical tickets resolved with zero lingering incidents"),
-            ("active_user_decline", 0.0, "Stable usage with zero month-over-month user decline"),
-            ("seat_utilization", 0.85, "High seat engagement benchmark (85% active seats)"),
-            ("days_to_renewal", 180.0, "Comfortable renewal horizon (180 days buffer)"),
-        ]
-        base_score = observed.get("renewal_risk_score", 0.0)
-        attributions: list[RootCauseAttribution] = []
 
-        total_causal_points = 0.0
-        candidate_points = []
-        for node_id, healthy_val, explanation in drivers:
-            obs_val = observed.get(node_id, self.dag.nodes[node_id].baseline_default)
-            # Evaluate what the score would be if this single driver were at healthy benchmark
-            cf = self.counterfactual_query(observed, {node_id: healthy_val})
-            points = max(0.0, base_score - cf["counterfactual"]["renewal_risk_score"])
-            candidate_points.append((node_id, obs_val, healthy_val, points, explanation))
-            total_causal_points += points
+def attribute_root_causes(factors: list[RiskFactor]) -> list[dict[str, Any]]:
+    """Share out the score using the scoring engine's own factors, largest first.
 
-        denom = max(1.0, total_causal_points)
-        for node_id, obs_val, healthy_val, points, explanation in candidate_points:
-            pct = round((points / denom) * 100.0, 1) if points > 0 else 0.0
-            node = self.dag.nodes[node_id]
-            attributions.append(
-                RootCauseAttribution(
-                    node_id=node_id,
-                    node_name=node.name,
-                    observed_value=obs_val,
-                    healthy_baseline=healthy_val,
-                    causal_points=points,
-                    percentage_of_risk=pct,
-                    explanation=f"{node.name}: observed {obs_val:.2g} vs healthy benchmark {healthy_val:.2g}. {explanation}.",
-                )
-            )
-
-        return sorted(attributions, key=lambda r: r.causal_points, reverse=True)
+    Points add up to the score, or to more than 100 when the score is capped there.
+    """
+    total = sum(f.points for f in factors)
+    return [
+        {
+            "node_name": f.name,
+            "causal_points": f.points,
+            "percentage_of_risk": round(f.points / total * 100.0, 1) if total else 0.0,
+            "explanation": f.explanation,
+        }
+        for f in sorted(factors, key=lambda f: f.points, reverse=True)
+    ]
 
 
 def extract_customer_causal_state(
@@ -532,42 +498,14 @@ def extract_customer_causal_state(
     if policy is None:
         _, policy = get_active_policy(database_path)
 
-    as_of_iso = as_of.isoformat()
-
+    context = point_in_time_context(customer_id, as_of, database_path)
+    contract, usage_rows, tickets = context["contract"], context["usage"], context["tickets"]
     with connect(database_path) as connection:
-        customer = connection.execute(
-            "SELECT * FROM customers WHERE customer_id = ?",
-            (customer_id,),
-        ).fetchone()
-        if customer is None:
-            raise ValueError(f"Customer not found: {customer_id}")
-
-        contract = connection.execute(
-            "SELECT * FROM contracts WHERE customer_id = ? ORDER BY renewal_date LIMIT 1",
-            (customer_id,),
-        ).fetchone()
-
-        usage_rows = connection.execute(
-            """SELECT * FROM product_usage_events
-                WHERE customer_id = ? AND event_date <= ?
-                ORDER BY event_date DESC LIMIT 2""",
-            (customer_id, as_of_iso),
-        ).fetchall()
-
-        tickets = connection.execute(
-            """SELECT * FROM support_tickets
-                WHERE customer_id = ?
-                  AND opened_at <= ?
-                  AND (resolved_at IS NULL OR resolved_at > ?)
-                ORDER BY opened_at DESC""",
-            (customer_id, as_of_iso, as_of_iso),
-        ).fetchall()
-
         # Check for executive touch in decision logs or actions
         exec_count = connection.execute(
             """SELECT COUNT(*) FROM decision_events
-                WHERE customer_id = ? AND event_at <= ? AND event_type LIKE '%Executive%'""",
-            (customer_id, as_of_iso),
+                WHERE customer_id = ? AND date(event_at) <= ? AND event_type LIKE '%Executive%'""",
+            (customer_id, as_of.isoformat()),
         ).fetchone()[0]
 
     critical_count = sum(1 for t in tickets if t["priority"] == "Critical")
@@ -631,32 +569,34 @@ def analyze_customer_causality(
     scm = StructuralCausalModel(policy=policy)
     dag = scm.dag
 
-    root_causes = scm.attribute_root_causes(state)
+    root_causes = attribute_root_causes(
+        _factor_list(point_in_time_context(customer_id, as_of, database_path), as_of, policy=policy)
+    )
 
     # Standard candidate interventions
     playbooks = [
         {
             "name": "Immediate Critical Escalation",
             "action": "resolve_critical_tickets",
-            "description": "Deploy senior support engineer and resolve all open Sev-1 blockers.",
+            "description": "Every open critical ticket is resolved: critical tickets go to 0.",
             "intervention": {"critical_tickets": 0.0},
         },
         {
             "name": "Seat Enablement Sprint",
             "action": "boost_seat_engagement",
-            "description": "Run targeted department enablement workshops to lift seat utilization to 80%.",
+            "description": "Enablement workshops lift seat use to 80%. Seat use already above 80% stays as it is.",
             "intervention": {"seat_utilization": max(state.get("seat_utilization", 0.0), 0.80)},
         },
         {
             "name": "Executive Alignment Session",
             "action": "executive_sponsorship",
-            "description": "Conduct Executive Sponsor alignment and QBR review with customer leadership.",
+            "description": "An executive sponsor becomes engaged: sponsor engagement goes to its maximum.",
             "intervention": {"executive_sponsor_engaged": 1.0},
         },
         {
             "name": "Commercial Term Extension",
             "action": "extend_renewal_date",
-            "description": "Grant a 90-day contract extension to allow adoption recovery before renewal.",
+            "description": "The renewal date moves 90 days later. Nothing else changes.",
             "intervention": {"days_to_renewal": state.get("days_to_renewal", 0.0) + 90.0},
         },
     ]
@@ -691,7 +631,7 @@ def analyze_customer_causality(
         "customer_id": customer_id,
         "as_of": as_of.isoformat(),
         "baseline_state": state,
-        "root_cause_attributions": [asdict(rc) for rc in root_causes],
+        "root_cause_attributions": root_causes,
         "intervention_evaluations": intervention_evaluations,
         "causal_graph": dag.to_dict(),
     }

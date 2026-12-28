@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from decision_intelligence.database import SCHEMA_PATH, connect
-from decision_intelligence.generate_data import build_extracts
+from decision_intelligence.generate_data import REFERENCE_DATE, build_extracts
 from decision_intelligence.ingestion import LOAD_ORDER, _upsert_extract
 from decision_intelligence.causal import (
     CausalDAG,
@@ -179,26 +179,15 @@ def test_scm_abduction_and_counterfactual():
     assert cf["counterfactual"]["renewal_risk_score"] < observed["renewal_risk_score"]
 
 
-def test_root_cause_attribution():
-    scm = StructuralCausalModel()
-    observed = {
-        "critical_tickets": 1.0,
-        "csat_score": 2.5,
-        "feature_adoption": 45.0,
-        "seat_utilization": 0.30,
-        "active_user_decline": 0.45,
-        "days_to_renewal": 25.0,
-        "contract_acv": 90000.0,
-        "executive_sponsor_engaged": 0.3,
-    }
-    observed["renewal_risk_score"] = scm.evaluate_node("renewal_risk_score", observed)
+def test_root_cause_attribution(memory_db):
+    analysis = analyze_customer_causality("CUS-020", as_of=REFERENCE_DATE, database_path=memory_db)
 
-    attributions = scm.attribute_root_causes(observed)
+    attributions = analysis["root_cause_attributions"]
     assert len(attributions) >= 4
-    total_pct = sum(r.percentage_of_risk for r in attributions)
+    total_pct = sum(r["percentage_of_risk"] for r in attributions)
     assert 99.0 <= total_pct <= 101.0
     # Top driver should have substantial points
-    assert attributions[0].causal_points > 0.0
+    assert attributions[0]["causal_points"] > 0.0
 
 
 def test_time_travel_point_in_time_reconstruction_no_leakage(memory_db):
