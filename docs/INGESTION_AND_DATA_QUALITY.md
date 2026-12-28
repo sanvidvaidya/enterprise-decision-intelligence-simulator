@@ -1,5 +1,7 @@
 # Ingestion and Data Quality
 
+This page covers the Python command line. CSV files loaded on the website are checked separately in `frontend/src/lib/importAccounts.ts` and never leave the browser.
+
 ## Workflow
 
 ```mermaid
@@ -36,4 +38,4 @@ The ingestion transaction is all-or-nothing. If any error is found, no operation
 
 ## Auditability
 
-Successful runs record received and loaded row counts. The manifest records every source filename, row count, and SHA-256 fingerprint. Failed runs record rejected-issue counts. In Private Business mode the command line (`python -m decision_intelligence.ingestion`) runs the controlled five-file path. Ingestion runs, row-level issues and file manifests are stored in SQLite for review. This separation makes onboarding an operational workflow and keeps audit review focused on evidence.
+Successful runs record received and loaded row counts. The manifest records every source filename, row count, and SHA-256 fingerprint. Failed runs record rejected-issue counts. The command line (`python -m decision_intelligence.ingestion`) runs the controlled five-file path. Ingestion runs, row-level issues and file manifests are stored in SQLite for review.

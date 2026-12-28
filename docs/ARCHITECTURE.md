@@ -1,80 +1,33 @@
 # Architecture
 
-## Purpose
-
-The simulator is a closed-loop information system: it turns multi-system operational records into governed decisions, captures human follow-through, and preserves the evidence needed to review both.
-
-## Logical architecture
+Two parts share one set of scoring rules.
 
 ```mermaid
 flowchart LR
-    MODE{Deployment mode} -->|public_demo| DEMO[Temporary synthetic workspace]
-    MODE -->|private_business| PRIVATE[Persistent authorized workspace]
-    DEMO --> STORE
-    PRIVATE --> STAGE
-    CRM[CRM customers and owners] --> STAGE[CSV source snapshots]
-    USAGE[Product analytics] --> STAGE
-    SUPPORT[Support desk] --> STAGE
-    CONTRACTS[Contract system] --> STAGE
-    KIT[Onboarding kit and data contract] --> STAGE
-    STAGE --> VALIDATE[Quality and relationship rules]
+    CSV[Sample data or your CSV] --> TS[TypeScript scorer]
+    TS --> QUICK[Overview, Cockpit, Portfolio, Scenario Lab, Scoring Rules]
+    EXTRACTS[Five generated CSV extracts] --> VALIDATE[Validation rules]
     VALIDATE -->|errors| ISSUES[Quality issue register]
-    VALIDATE -->|approved| UPSERT[Checksum-aware incremental upsert]
-    UPSERT --> STORE[(SQLite decision store)]
-    UPSERT --> REGISTER[Active organization registration]
-    REGISTER --> STORE
-    STORE --> ENGINE[Deterministic risk engine]
-    POLICY[Versioned policy + approval] --> ENGINE
-    ENGINE --> FACTORS[Score + factors + evidence IDs]
-    FACTORS --> UI[React website + Pyodide engine]
-    UI --> SCENARIOS[What-if scenario runs]
-    UI --> ACTIONS[Actions and decision log]
-    UI --> EXPORTS[CSV queue and HTML brief]
-    UI --> POLICY
-    UI --> PLANNER[Capacity allocation heuristic]
-    UI --> TIMELINE[Factor-diff + unified event timeline]
-    FACTORS --> SNAPSHOTS[Historical assessments]
-    SCENARIOS --> STORE
-    ACTIONS --> STORE
-    SNAPSHOTS --> STORE
-    PLANNER --> STORE
-    STORE --> TIMELINE
+    VALIDATE -->|clean| STORE[(SQLite)]
+    STORE --> PY[Python package]
+    PY --> ROUTER[JSON router in api.py]
+    ROUTER -->|Pyodide in the browser| ADVANCED[Causes, Event Replay, Game Theory, Alerts]
+    ROUTER -->|backend_api.py on your machine| LOCAL[Local JSON API]
+    TS <-->|parity check on all 30 sample accounts| PY
 ```
 
-## Information flow
+## How the parts work
 
-1. The application starts with five reproducible synthetic extracts. A business can download the same data contract and replace them with its authorized source snapshots.
-2. Data Onboarding profiles uploaded files and previews source rows before any operational change.
-3. Validation checks structure, required files, minimum source populations, required values, domains, numeric ranges, dates, duplicates, and cross-system relationships.
-4. SHA-256 manifests identify which source snapshots changed. Only changed tables are upserted; stale rows in those snapshots are removed in dependency-safe order.
-5. A successful run activates a locally registered organization, steward, classification, source count, row count, and ingestion run.
-6. SQLite integrates operational facts and records ingestion lineage.
-7. The active versioned policy supplies every threshold, weight, renewal window, and risk band to the risk engine.
-8. Draft policy is replayed against the portfolio before a separate reviewer can activate it.
-9. The risk engine returns a score, band, factor contributions, evidence IDs, and recommended interventions.
-10. Factor-level snapshot differences explain temporal movement; a unified timeline combines system observations and human decisions.
-11. The capacity planner ranks addressable interventions and enforces hours, budget, support, and enablement constraints.
-12. Historical assessments, policies, scenarios, plans, actions, and decisions remain distinct from source facts.
+1. `generate_data.py` writes five reproducible extracts. `ingestion.py` validates them and loads only the files whose SHA-256 changed.
+2. `risk_engine.py` scores an account from its contract, last two months of usage and open tickets. It returns the score, the factors and the record IDs behind each one. `frontend/src/lib/riskEngine.ts` applies the same rules on the quick screens.
+3. `causal.py`, `replay.py` and `gametheory.py` build on that score. `ingest_stream.py` and `dispatch.py` write an event, rescore the account and prepare a message.
+4. `policy.py`, `planner.py` and `workflow.py` hold versioned rules, capacity plans, actions and decisions. They have tests, and only the active policy and a fixed-size plan are readable through the API. The website has no screen for them.
+5. `scripts/build_web_engine.py` packs the package and a sample database into `engine.zip`. The website loads that file by its fingerprint, so the page and the engine always match.
 
 ## Trust boundaries
 
-- Missing deployment configuration defaults to Public Demo. Unknown values stop startup.
-- Public Demo creates an isolated temporary database and never opens the private operational database.
-- Public Demo disables uploads and persistent workflow, policy, scenario, snapshot, and allocation writes.
-- Persistent operations check the active mode immediately before execution.
-- Uploaded data cannot reach operational tables until validation passes.
-- Activating a dataset requires an organization name, data steward, classification, and explicit replacement confirmation.
-- Warning-level exceptions require explicit approval and are recorded.
-- Scenarios are saved as hypotheses and never mutate usage, ticket, or contract records.
-- Policy drafts cannot become active without an approval identity different from the author.
-- Allocation records retain deferred candidates and their constraint reasons, not only the selected answer.
-- Recommendations are deterministic prompts; a human owns execution and can record a different decision.
-- The application is local and has no runtime API, model, telemetry, or cloud dependency.
-
-## Deployment boundary
-
-Public Demo can be hosted for portfolio access because it is synthetic, disposable, and read-only. Private Business remains a single-workspace local application. It does not provide identity, tenant isolation, HTTPS termination, encrypted secret management, production backups, or high-concurrency controls. A worldwide shared service containing real business data would place a secure application gateway and identity provider in front of the interface, replace SQLite with a production database, isolate each tenant, encrypt transport and storage, and add audit monitoring, retention, recovery, and incident-response controls.
-
-## Why these design choices matter
-
-SQLite supplies transactions, constraints, SQL, and portability without an infrastructure burden. A normalized operational model avoids update anomalies. Derived decision tables preserve reproducible snapshots without duplicating or rewriting source facts. The website runs the same Python modules in the browser through Pyodide, so the demonstration and the tested code are one and the same.
+- The website has no server. Files you load, your signing key and the change log stay in your browser.
+- Extracts reach the operational tables only after validation passes, in one transaction.
+- Scenarios never change usage, ticket or contract records.
+- In Python, a policy draft needs an approver with a different name from its author. On the website, a rule change needs signatures from two different keys.
+- `backend_api.py` listens on your own machine and has no sign-in. It refuses posts from other websites. Do not expose it to the internet.

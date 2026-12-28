@@ -36,7 +36,7 @@ In enterprise software, Net Revenue Retention (NRR) is the single biggest factor
 Here is why this tool solves real operational problems:
 - **Staff hours and budgets are limited:** An account team cannot give VIP treatment to every single customer. The simulator includes a Capacity-Aware Planner. You tell it how many hours your team has this week, how many technical escalation slots are open, and what budget you have. It picks accounts by contract value and risk within those limits, using a simple greedy rule that may not find the best possible group. This lives in the Python package and its tests.
 - **Rules need governance:** You cannot let individual employees quietly change risk formulas to make their accounts look better. The Python package includes maker-checker policy controls. One person proposes a rule change, the app shows how many millions of dollars across the customer portfolio will shift risk categories, and a second authorized person has to review and approve the change before it goes live.
-- **Teams need to replay history:** When an account cancels unexpectedly, executives want a post-mortem. The app includes event time-travel. You can rewind an account to any past month, see what the numbers were on that exact day without any hindsight bias, and test what would have happened if the team had stepped in earlier.
+- **Teams need to replay history:** When an account cancels unexpectedly, executives want a post-mortem. The app includes event time-travel. You can rewind an account to any past month, see what its usage and tickets were on that date, and test what would have happened if the team had stepped in earlier.
 
 ---
 
@@ -58,14 +58,14 @@ To check this yourself, click the green **Python ready** chip in the header:
 What the approval, hand-off and measurement features do:
 
 - **Two-person approval.** On the Scoring Rules screen, a rule change needs signatures from two different ECDSA keys, one per browser. Self-approval, edited proposals, replays and proposals made against older rules are refused. It proves two keys were used, not that they belong to two people.
-- **Tamper-evident change log.** Approved changes and started plans are stored in a SHA-256 hash chain in your browser. Editing, removing or reordering an old entry is detected, and the default rules come back. Someone who replaces the whole log can only be caught by comparing it with a downloaded copy.
+- **Tamper-evident change log.** Approved changes and started plans are stored in a SHA-256 hash chain in your browser. When the page loads, every hash is checked, along with both signatures and the limits on each rule change. If an entry fails, it is named and the default rules come back. Removing the newest entries or replacing the whole log can only be caught by comparing it with a downloaded copy.
 - **Plan hand-off.** Starting a plan logs it and downloads a task file (CSV) that CRMs and trackers can import. The site sends nothing itself.
 - **Past-renewals test.** Load renewals that already happened and it measures how many lost customers the rules flagged, how many days ahead, and how many customers who renewed were flagged too. No result is claimed for the sample data.
 
 What each advanced screen does:
 
 - **Causes.** A hand-written 9-node graph of how tickets, adoption, seat use and sponsorship feed risk. Pick a change (for example, close the open critical tickets) and the engine runs Pearl's three steps: infer the account's unexplained variation, apply the change, recompute everything downstream. The weights are my modelling assumptions written in `causal.py`. They are not learned from data.
-- **Event Replay.** Rebuilds an account's score for each month using only records dated on or before that month, then replays the same months with one intervention applied.
+- **Event Replay.** Rebuilds an account's score for each month using only the usage and tickets dated on or before that month. The data has no contract history, so today's renewal date and contract value are used for every month. It then replays the same months with one intervention applied.
 - **Game Theory.** A 4x4 game between our renewal strategy and a rival's counter-move, scored across the sample portfolio, with the pure-strategy Nash equilibrium (or minimax when none exists). It then repeats the game 243 times with my guesses halved and raised by half, and shows how often each strategy still wins. The three rivals are invented archetypes.
 - **Alerts.** Writes a support ticket, usage update or contract change into the in-browser database, rescores the account, and builds the Slack, webhook, CRM or email payload a team would send. It never sends anything.
 

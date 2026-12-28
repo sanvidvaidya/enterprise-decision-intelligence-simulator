@@ -23,7 +23,6 @@ erDiagram
     INGESTION_RUNS ||--o{ DATA_QUALITY_ISSUES : records
     INGESTION_RUNS ||--o{ SOURCE_FILE_MANIFEST : fingerprints
     INGESTION_RUNS ||--o| DATA_QUALITY_WARNING_APPROVALS : authorizes
-    INGESTION_RUNS ||--o| BUSINESS_DATA_IMPORTS : activates
 ```
 
 ## Operational layer
@@ -50,7 +49,7 @@ erDiagram
 
 ## Governance layer
 
-`ingestion_runs` records every integration attempt. `data_quality_issues` retains row-level errors and warnings. `source_file_manifest` stores file SHA-256 and row counts. `data_quality_warning_approvals` records who authorized a warning-level exception. `business_data_imports` registers the organization, steward, classification, counts, and completed ingestion behind the active local workspace. A partial unique index permits only one active business dataset.
+`ingestion_runs` records every integration attempt. `data_quality_issues` retains row-level errors and warnings. `source_file_manifest` stores file SHA-256 and row counts. `data_quality_warning_approvals` records who authorized a warning-level exception.
 
 `policy_versions` and `policy_parameters` preserve complete business-rule configurations. `policy_approvals` supplies maker-checker evidence. `assessment_policy_versions` identifies the exact policy used by each historical assessment.
 

@@ -43,5 +43,5 @@ The solver looks for a pure Nash equilibrium, where neither side gains by switch
 
 - `GET /api/gametheory/competitors`: Lists competitor profiles and behavioral archetypes (Price Disruptor, Suite Bundler, Cloud Challenger).
 - `GET /api/gametheory/vulnerability?id=CUS-020`: Detailed CVI analysis, renewal proximity, threat competitor, and defensive playbook.
-- `GET /api/gametheory/equilibrium`: Full portfolio equilibrium report comparing naive static projections vs game-theoretic reality.
-- `POST /api/gametheory/simulate`: Evaluates strategic payoff scenarios across custom market conditions.
+- `GET /api/gametheory/equilibrium`: Full portfolio equilibrium report including one price rise compared before and after the rival's best reply.
+- `POST /api/gametheory/simulate`: Returns the same report as `/equilibrium`. It takes no parameters.

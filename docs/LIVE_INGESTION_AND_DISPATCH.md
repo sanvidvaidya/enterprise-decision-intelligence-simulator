@@ -23,7 +23,7 @@ The operational layer connects streaming business events to the Structural Causa
            +--> Instant Causal Risk Re-Assessment
            |      - Recalculate Risk Score (0-100)
            |      - Abduct Latent Noise & Extract Causal Drivers
-           |      - Alert if Risk enters 'High' or delta >= 15 pts
+           |      - Alert if Risk enters 'High' or usage delta >= 15, ticket delta >= 10 pts
            |
            v
 [Action Dispatch Bridge]
@@ -101,6 +101,7 @@ The ingestion endpoint accepts three event categories:
   }
 }
 ```
+* **Validation Rules:** Renewal, start and end dates must be `YYYY-MM-DD`. A bad date is refused before anything is saved.
 
 ---
 
@@ -139,7 +140,7 @@ Every successful ingestion returns the updated risk profile and top causal drive
 
 ## 4. Action Dispatch Bridge (`POST /api/dispatch/action`)
 
-When an intervention is planned or an alert is triggered, the dispatch bridge sends actionable payloads to external destinations:
+When an intervention is planned or an alert is triggered, the dispatch bridge builds a message for an external destination. The website always simulates, so nothing is sent. The local API sends only when `simulate` is `false`:
 
 ```json
 {

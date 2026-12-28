@@ -16,7 +16,7 @@ The engine is deterministic: identical records and an identical evaluation date 
 
 High contract value is an exposure multiplier, not a claim that valuable customers are behaviorally more likely to churn. Its purpose is to elevate material renewals in a decision queue.
 
-Every triggered factor contains its name, points, plain-language explanation, evidence record IDs, and a recommended intervention. The Customer 360 resolves those IDs back to complete source rows.
+Every triggered factor contains its name, points, plain-language explanation, evidence record IDs, and a recommended intervention.
 
 ## Scenario methodology
 
@@ -26,19 +26,11 @@ The Scenario Lab applies three explicit assumptions to an in-memory copy of the 
 - **Resolve critical tickets:** removes the unresolved-critical rule for the scenario.
 - **Extend renewal:** shifts the renewal date by a selected number of days when evaluating urgency.
 
-The same scoring rules evaluate the changed context. Operational records are never edited. A saved scenario retains the assumptions, baseline, simulated score, simulated band, and complete result JSON. Scenarios answer “what would the policy say if these conditions became true?” They do not answer “what will happen?”
-
-## Portfolio prioritization
-
-The command center sorts primarily by risk score and secondarily by commercial exposure. It reports high-risk ACV and near-term renewals separately so leaders can distinguish likelihood signals from business impact.
+The same scoring rules evaluate the changed context. Operational records are never edited. Scenarios answer “what would the policy say if these conditions became true?” They do not answer “what will happen?”
 
 ## Model governance
 
-Changing a threshold or weight is a policy change. Policy Studio persists the complete proposal, author, rationale, and version number. It replays every customer under the proposed parameters and reports score deltas, classification changes, and reclassified ACV. A separate reviewer identity must approve the draft before it replaces the active version; the prior version becomes Retired. Every subsequent snapshot links to the policy used.
-
-## Temporal explanation
-
-For consecutive assessments, the timeline compares factor names and points. It identifies factors added, removed, or reweighted and reports the score delta plus involved evidence IDs. A separate event timeline merges product observations, support openings/resolutions, renewal milestones, scenarios, actions, assessments, and human decisions. This is a deterministic historical comparison, not causal attribution.
+Changing a threshold or weight is a policy change. On the website, two people sign it with different keys. In the Python package, `policy.py` stores the complete proposal, author, rationale, and version number. It replays every customer under the proposed parameters and reports score deltas, classification changes, and reclassified ACV. A separate reviewer identity must approve the draft before it replaces the active version; the prior version becomes Retired. Every subsequent snapshot links to the policy used.
 
 ## Capacity allocation methodology
 

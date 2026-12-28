@@ -28,29 +28,29 @@ critical_tickets ----------> csat_score -----------> seat_utilization
 3. **Abduction-Action-Prediction Counterfactuals:**
    Extracts exogenous background variables $U$ from observed customer state, applies intervention $do(X = x)$, and evaluates the counterfactual outcome under identical latent conditions.
 4. **Deterministic Root-Cause Attribution:**
-   Computes counterfactual marginal contributions of each active risk factor and normalizes them into percentage shares totaling 100%.
+   Lists the scoring engine's own factors for the account. Their points add up to the score, which stops at 100.
 
 ---
 
 ## 2. Event-Stream Time-Travel Replay Engine
 
-The time-travel replay engine (`decision_intelligence.replay`) reconstructs exact historical customer states without future data leakage:
+The time-travel replay engine (`decision_intelligence.replay`) rebuilds past months:
 
 1. **Strict Point-in-Time Reconstruction:**
-   When evaluating customer health as of date $T$, only events and records with timestamps $\le T$ are considered. Future ticket escalations and usage changes are strictly excluded.
+   As of date $T$, only usage and tickets dated on or before $T$ count. Contract terms have no history in the data, so today's renewal date and contract value are used for every month.
 2. **Chronological Event Stream:**
-   Synthesizes customer-level chronological streams combining contract starts, monthly usage audits, seat changes, ticket open/close events, and risk threshold crossings.
+   Lists monthly usage, ticket opened and resolved events, the renewal date and recorded actions in date order.
 3. **Counterfactual Trajectory Branching:**
    Enables branching at any historical checkpoint $T_{\text{branch}}$:
    - Prior to $T_{\text{branch}}$, counterfactual scores match factual history.
-   - At $T_{\text{branch}}$, an intervention (for example, executive ticket resolution or adoption enablement) is applied.
+   - At $T_{\text{branch}}$, an intervention is applied: no critical tickets, a percentage of each month's unused seats becoming active, a later renewal date, or all three.
    - Forward checkpoints reflect the counterfactual trajectory, quantifying avoided high-risk periods and protected Annual Contract Value (ACV).
 
 ---
 
 ## 3. REST API Endpoints
 
-The API bridge (`backend_api.py`) exposes five new endpoints:
+The API bridge (`backend_api.py`) exposes these endpoints:
 
 | Method | Endpoint | Description |
 |---|---|---|
