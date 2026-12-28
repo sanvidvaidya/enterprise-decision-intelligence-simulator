@@ -80,7 +80,7 @@ const MODULES: Array<{ tab: SimulatorTab; icon: React.ElementType; title: string
   { tab: 'CAUSAL_GRAPH', icon: Network, title: 'Trace the causes', text: 'See how one problem, such as an open ticket, is assumed to lead to others.' },
   { tab: 'TIME_TRAVEL', icon: Clock, title: 'Replay the past', text: 'Step through what was known about an account at each date.' },
   { tab: 'GAME_THEORY', icon: Swords, title: 'Plan for rivals', text: 'Compare pricing moves when a competitor answers back.' },
-  { tab: 'GOVERNANCE', icon: ShieldCheck, title: 'Change the rules safely', text: 'Two signatures for every change, and a log that shows tampering.' },
+  { tab: 'GOVERNANCE', icon: ShieldCheck, title: 'Change the rules safely', text: 'Two signatures for every change, and a log that shows edited entries.' },
   { tab: 'GOVERNANCE', icon: History, title: 'Test it on past renewals', text: 'Load renewals that already happened and measure how early the rules warned you.' },
 ];
 
