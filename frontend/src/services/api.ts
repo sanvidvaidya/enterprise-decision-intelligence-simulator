@@ -3,29 +3,17 @@
 // load, callers get an error and the screen says so.
 import { engine } from '../engine/client';
 import type {
-  CausalGraphData,
   CustomerCausalAnalysis,
   CounterfactualResult,
   CustomerReplay,
   CounterfactualBranch,
   ReplayInterventionType,
   CompetitorProfile,
-  VulnerabilityAssessment,
   GameTheoreticEquilibrium,
   DispatchActionRecord,
   DispatchChannel,
   IngestionResult,
 } from '../types/simulator';
-
-export interface EngineHealth {
-  status: string;
-  system: string;
-  database: string;
-  customers_count: number;
-  contracts_count: number;
-  engine: string;
-  as_of: string;
-}
 
 export interface PythonAssessment {
   customer: { customer_id: string; customer_name: string };
@@ -34,12 +22,8 @@ export interface PythonAssessment {
   factors: Array<{ name: string; points: number; explanation: string; evidence_record_ids: string[] }>;
 }
 
-export const fetchHealth = () => engine.get<EngineHealth>('/api/health');
-
 export const fetchPythonAssessments = () =>
   engine.get<{ as_of: string; total: number; customers: PythonAssessment[] }>('/api/customers');
-
-export const fetchCausalGraph = () => engine.get<CausalGraphData>('/api/causal/graph');
 
 export const fetchCustomerCausal = (customerId: string) =>
   engine.get<CustomerCausalAnalysis>('/api/causal/customer', { id: customerId });
@@ -59,9 +43,6 @@ export const runReplayBranch = (params: {
 
 export const fetchCompetitors = async () =>
   (await engine.get<{ competitors: CompetitorProfile[] }>('/api/gametheory/competitors')).competitors;
-
-export const fetchCustomerVulnerability = (customerId: string) =>
-  engine.get<VulnerabilityAssessment>('/api/gametheory/vulnerability', { id: customerId });
 
 export const fetchEquilibrium = () => engine.post<GameTheoreticEquilibrium>('/api/gametheory/simulate');
 

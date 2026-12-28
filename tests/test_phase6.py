@@ -1,30 +1,16 @@
 """Cross-phase verification for data, rules, persistence, and exports."""
 
 from datetime import date
-import io
 from pathlib import Path
 from uuid import uuid4
-import zipfile
 
 import pandas as pd
 import pytest
 
 from decision_intelligence.database import SCHEMA_PATH, connect
-from decision_intelligence.deployment import (
-    PRIVATE_BUSINESS,
-    PUBLIC_DEMO,
-    deployment_mode,
-    require_private_mode,
-)
 from decision_intelligence.generate_data import REFERENCE_DATE, build_extracts
 import decision_intelligence.ingestion as ingestion_module
 from decision_intelligence.ingestion import LOAD_ORDER, _upsert_extract, ingest
-from decision_intelligence.onboarding import (
-    active_business_dataset,
-    data_dictionary,
-    register_business_dataset,
-    template_bundle,
-)
 from decision_intelligence.planner import plan_interventions, save_capacity_plan
 from decision_intelligence.policy import (
     DEFAULT_POLICY,
@@ -35,10 +21,8 @@ from decision_intelligence.policy import (
     preview_policy_impact,
     validate_policy,
 )
-from decision_intelligence.reports import executive_html, portfolio_dataframe
 from decision_intelligence.risk_engine import assess_all_customers, risk_level, simulate_customer
-from decision_intelligence.timeline import customer_event_timeline, risk_change_history
-from decision_intelligence.validation import SOURCE_SPECS, validate_extracts
+from decision_intelligence.validation import validate_extracts
 from decision_intelligence.workflow import (
     create_action,
     list_actions,
@@ -71,33 +55,6 @@ def memory_database():
 
 def test_synthetic_extracts_are_valid():
     assert validate_extracts(frames()) == []
-
-
-def test_deployment_mode_defaults_to_safe_public_demo(monkeypatch):
-    monkeypatch.delenv("EDS_DEPLOYMENT_MODE", raising=False)
-    mode = deployment_mode()
-    assert mode.key == PUBLIC_DEMO
-    assert mode.writes_enabled is False
-    assert mode.data_uploads_enabled is False
-
-
-def test_private_business_mode_explicitly_enables_governed_writes(monkeypatch):
-    monkeypatch.setenv("EDS_DEPLOYMENT_MODE", PRIVATE_BUSINESS)
-    mode = deployment_mode()
-    assert mode.is_private_business
-    assert mode.writes_enabled
-    assert mode.data_uploads_enabled
-    require_private_mode(mode, "test operation")
-
-
-def test_public_demo_rejects_persistent_operations():
-    with pytest.raises(PermissionError, match="disabled in Public Demo mode"):
-        require_private_mode(deployment_mode(PUBLIC_DEMO), "Business data activation")
-
-
-def test_unknown_deployment_mode_is_rejected():
-    with pytest.raises(ValueError, match="Invalid EDS_DEPLOYMENT_MODE"):
-        deployment_mode("unsafe_guess")
 
 
 def test_invalid_foreign_key_is_reported():
@@ -231,16 +188,6 @@ def test_saved_scenario_keeps_assumptions(memory_database):
     assert '"resolve_critical": true' in row["assumptions_json"]
 
 
-def test_executive_exports_are_complete(memory_database):
-    uri, _ = memory_database
-    portfolio = portfolio_dataframe(REFERENCE_DATE, uri)
-    report = executive_html(REFERENCE_DATE, uri)
-    assert len(portfolio) == 30
-    assert {"risk_score", "risk_factors", "next_action"}.issubset(portfolio.columns)
-    assert "Enterprise Renewal Intelligence Brief" in report
-    assert "Rules-based decision support" in report
-
-
 def test_incremental_ingestion_updates_only_changed_source_and_keeps_actions(
     memory_database, monkeypatch
 ):
@@ -295,32 +242,6 @@ def test_policy_draft_requires_independent_reviewer_and_becomes_active(memory_da
     assert active_parameters["critical_support_points"] == 45
 
 
-def test_risk_change_timeline_explains_policy_reweighting(memory_database):
-    uri, _ = memory_database
-    ensure_default_policy(uri)
-    snapshot_portfolio(REFERENCE_DATE, uri)
-    proposed = DEFAULT_POLICY.copy()
-    proposed["critical_support_points"] = 5
-    draft_id = create_policy_draft(
-        "Lower support weight", proposed, "Policy Author", "Test temporal explanation.", uri
-    )
-    decide_policy(draft_id, "Approved", "Independent Reviewer", "Approved for test.", uri)
-    snapshot_portfolio(REFERENCE_DATE, uri)
-    changes = risk_change_history("CUS-005", uri)
-    assert len(changes) == 2
-    assert changes[-1]["score_delta"] < 0
-    assert "Unresolved critical support" in changes[-1]["factors_reweighted"]
-    assert "reweighted" in changes[-1]["change_explanation"]
-
-
-def test_unified_timeline_combines_operational_and_decision_events(memory_database):
-    uri, _ = memory_database
-    snapshot_portfolio(REFERENCE_DATE, uri)
-    log_decision("CUS-001", "Executive review", "Maya Chen", "Renewal plan accepted.", None, uri)
-    event_types = {event["event_type"] for event in customer_event_timeline("CUS-001", uri)}
-    assert {"Product usage", "Renewal milestone", "Risk assessment", "Human decision"}.issubset(event_types)
-
-
 def test_capacity_planner_respects_every_constraint_and_is_deterministic(memory_database):
     uri, _ = memory_database
     ensure_default_policy(uri)
@@ -365,66 +286,6 @@ def test_saved_capacity_plan_retains_selected_and_deferred_items(memory_database
     ).fetchone()
     assert persisted[0] == len(plan["items"])
     assert persisted[1] == plan["summary"]["selected_count"]
-    selected_customer = next(item["customer_id"] for item in plan["items"] if item["selected"])
-    assert "Capacity allocation" in {
-        event["event_type"] for event in customer_event_timeline(selected_customer, uri)
-    }
-
-
-def test_onboarding_kit_contains_templates_examples_and_dictionary():
-    with zipfile.ZipFile(io.BytesIO(template_bundle())) as archive:
-        names = set(archive.namelist())
-    assert "README.txt" in names
-    for filename in SOURCE_SPECS:
-        assert f"blank_templates/{filename}" in names
-        assert f"synthetic_examples/{filename}" in names
-
-    dictionary = data_dictionary()
-    expected_fields = sum(len(spec["required"]) for spec in SOURCE_SPECS.values())
-    assert len(dictionary) == expected_fields
-    assert set(dictionary.source_file) == set(SOURCE_SPECS)
-
-
-def test_completed_ingestion_can_activate_a_business_workspace(memory_database):
-    uri, anchor = memory_database
-    run_id = "completed-business-import"
-    anchor.execute(
-        """INSERT INTO ingestion_runs
-           (ingestion_run_id, started_at, completed_at, run_status, source_directory,
-            records_received, records_loaded, records_rejected)
-           VALUES (?, ?, ?, 'COMPLETED', ?, ?, ?, 0)""",
-        (run_id, "2026-08-31T09:00:00+00:00", "2026-08-31T09:00:01+00:00", "upload", 42, 42),
-    )
-    anchor.executemany(
-        """INSERT INTO source_file_manifest
-           (ingestion_run_id, source_file, sha256, row_count)
-           VALUES (?, ?, ?, ?)""",
-        [(run_id, filename, f"checksum-{index}", index + 1) for index, filename in enumerate(SOURCE_SPECS)],
-    )
-    anchor.commit()
-
-    registration_id = register_business_dataset(
-        "Acme Customer Success", "Jordan Lee", "Anonymized", run_id, uri
-    )
-    active = active_business_dataset(uri)
-    assert active["business_data_import_id"] == registration_id
-    assert active["organization_name"] == "Acme Customer Success"
-    assert active["source_file_count"] == len(SOURCE_SPECS)
-    assert active["source_row_count"] == sum(range(1, len(SOURCE_SPECS) + 1))
-
-
-def test_business_workspace_rejects_an_incomplete_ingestion(memory_database):
-    uri, anchor = memory_database
-    anchor.execute(
-        """INSERT INTO ingestion_runs
-           (ingestion_run_id, started_at, run_status, source_directory)
-           VALUES ('running-import', '2026-08-31T09:00:00+00:00', 'RUNNING', 'upload')"""
-    )
-    anchor.commit()
-    with pytest.raises(ValueError, match="completed governed ingestion"):
-        register_business_dataset(
-            "Unready Workspace", "Jordan Lee", "Confidential internal", "running-import", uri
-        )
 
 
 def test_publishable_project_has_consistent_branding_and_no_long_dash_characters():

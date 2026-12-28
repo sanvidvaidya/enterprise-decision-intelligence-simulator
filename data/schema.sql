@@ -257,23 +257,3 @@ CREATE TABLE IF NOT EXISTS capacity_plan_items (
 
 CREATE INDEX IF NOT EXISTS idx_capacity_items_plan ON capacity_plan_items(capacity_plan_id, selected, priority_rank);
 CREATE INDEX IF NOT EXISTS idx_capacity_items_customer ON capacity_plan_items(customer_id);
-
--- A local installation has one active business dataset at a time. Historical
--- registrations retain who activated each governed ingestion run.
-CREATE TABLE IF NOT EXISTS business_data_imports (
-    business_data_import_id TEXT PRIMARY KEY,
-    organization_name TEXT NOT NULL,
-    imported_at TEXT NOT NULL,
-    imported_by TEXT NOT NULL,
-    data_classification TEXT NOT NULL CHECK (
-        data_classification IN ('Synthetic demo', 'Anonymized', 'Confidential internal')
-    ),
-    ingestion_run_id TEXT NOT NULL UNIQUE,
-    source_file_count INTEGER NOT NULL CHECK (source_file_count >= 0),
-    source_row_count INTEGER NOT NULL CHECK (source_row_count >= 0),
-    active INTEGER NOT NULL CHECK (active IN (0, 1)),
-    FOREIGN KEY (ingestion_run_id) REFERENCES ingestion_runs(ingestion_run_id)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_one_active_business_dataset
-    ON business_data_imports(active) WHERE active = 1;
